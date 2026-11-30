@@ -1,0 +1,998 @@
+{
+ "major": {
+  "code": "CS",
+  "name": "علم الحاسوب",
+  "requiredHours": 132,
+  "sourcePage": "2-3"
+ },
+ "legend": {
+  "gradeType": "NUMERIC = ع (علامة)، PASS_FAIL = ن (ناجح/راسب بدون علامة)",
+  "concurrent": "رموز المتطلبات التي عليها نجمة (★): يجوز التسجيل بالتزامن معها",
+  "minHours": "متطلب عدد ساعات منجزة وليس مادة (س.م)"
+ },
+ "courses": [
+  {
+   "code": "0612098",
+   "name": "امتحان مستوى الحاسوب",
+   "hours": 0,
+   "type": "UNIVERSITY_COMPULSORY",
+   "gradeType": "PASS_FAIL",
+   "prereqs": []
+  },
+  {
+   "code": "0202098",
+   "name": "امتحان مستوى اللغة الإنجليزية",
+   "hours": 0,
+   "type": "UNIVERSITY_COMPULSORY",
+   "gradeType": "PASS_FAIL",
+   "prereqs": []
+  },
+  {
+   "code": "0201098",
+   "name": "امتحان مستوى اللغة العربية",
+   "hours": 0,
+   "type": "UNIVERSITY_COMPULSORY",
+   "gradeType": "PASS_FAIL",
+   "prereqs": []
+  },
+  {
+   "code": "0202099",
+   "name": "الإنجليزية الاستدراكية",
+   "hours": 0,
+   "type": "UNIVERSITY_COMPULSORY",
+   "gradeType": "PASS_FAIL",
+   "prereqs": []
+  },
+  {
+   "code": "0612099",
+   "name": "حاسوب استدراكي",
+   "hours": 0,
+   "type": "UNIVERSITY_COMPULSORY",
+   "gradeType": "PASS_FAIL",
+   "prereqs": []
+  },
+  {
+   "code": "0201099",
+   "name": "العربية الاستدراكية",
+   "hours": 0,
+   "type": "UNIVERSITY_COMPULSORY",
+   "gradeType": "PASS_FAIL",
+   "prereqs": []
+  },
+  {
+   "code": "0614100",
+   "name": "المهارات الرقمية",
+   "hours": 3,
+   "type": "UNIVERSITY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": []
+  },
+  {
+   "code": "0205100",
+   "name": "التربية الوطنية",
+   "hours": 3,
+   "type": "UNIVERSITY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": []
+  },
+  {
+   "code": "0201101",
+   "name": "اللغة العربية",
+   "hours": 3,
+   "type": "UNIVERSITY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0201099"
+   ]
+  },
+  {
+   "code": "0202101",
+   "name": "اللغة الإنجليزية",
+   "hours": 3,
+   "type": "UNIVERSITY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0202099"
+   ]
+  },
+  {
+   "code": "0100102",
+   "name": "العلوم العسكرية",
+   "hours": 3,
+   "type": "UNIVERSITY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": []
+  },
+  {
+   "code": "0100104",
+   "name": "القيادة والمسؤولية المجتمعية",
+   "hours": 3,
+   "type": "UNIVERSITY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": []
+  },
+  {
+   "code": "0206101",
+   "name": "مدخل إلى علم المكتبات",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الإنسانية",
+   "prereqs": []
+  },
+  {
+   "code": "0213101",
+   "name": "الثقافة الإسلامية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الإنسانية",
+   "prereqs": []
+  },
+  {
+   "code": "0204101",
+   "name": "اللغة الفرنسية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الإنسانية",
+   "prereqs": []
+  },
+  {
+   "code": "0202102",
+   "name": "مهارات الاتصال باللغة الإنجليزية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الإنسانية",
+   "prereqs": [
+    "0202101"
+   ]
+  },
+  {
+   "code": "0201102",
+   "name": "مهارات الاتصال باللغة العربية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الإنسانية",
+   "prereqs": [
+    "0201101"
+   ]
+  },
+  {
+   "code": "0100105",
+   "name": "المهارات الحياتية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الإنسانية",
+   "prereqs": []
+  },
+  {
+   "code": "0113112",
+   "name": "مبادئ علم النفس",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الإنسانية",
+   "prereqs": []
+  },
+  {
+   "code": "0102141",
+   "name": "مبادئ التربية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الإنسانية",
+   "prereqs": []
+  },
+  {
+   "code": "0100171",
+   "name": "مبادئ التربية الرياضية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الإنسانية",
+   "prereqs": []
+  },
+  {
+   "code": "0412100",
+   "name": "الاقتصاد في حياتنا",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الاجتماعية والاقتصاد",
+   "prereqs": []
+  },
+  {
+   "code": "0217100",
+   "name": "تاريخ القدس",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الاجتماعية والاقتصاد",
+   "prereqs": []
+  },
+  {
+   "code": "1408100",
+   "name": "القانون في حياتنا",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الاجتماعية والاقتصاد",
+   "prereqs": []
+  },
+  {
+   "code": "0701100",
+   "name": "مساهمة الأردن في الحضارة الإنسانية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الاجتماعية والاقتصاد",
+   "prereqs": []
+  },
+  {
+   "code": "0411102",
+   "name": "أساسيات الإدارة",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الاجتماعية والاقتصاد",
+   "prereqs": []
+  },
+  {
+   "code": "0411104",
+   "name": "الريادة والإبتكار",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الاجتماعية والاقتصاد",
+   "prereqs": []
+  },
+  {
+   "code": "0701105",
+   "name": "التراث الحضاري والناس",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الاجتماعية والاقتصاد",
+   "prereqs": []
+  },
+  {
+   "code": "0712107",
+   "name": "فن الضيافة والإتيكيت",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الاجتماعية والاقتصاد",
+   "prereqs": []
+  },
+  {
+   "code": "0441110",
+   "name": "مبادئ التجارة الإلكترونية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الاجتماعية والاقتصاد",
+   "prereqs": []
+  },
+  {
+   "code": "1408141",
+   "name": "تشريعات انتخابية وحزبية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الاجتماعية والاقتصاد",
+   "prereqs": []
+  },
+  {
+   "code": "0205181",
+   "name": "التربية الإعلامية والرقمية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "الاجتماعية والاقتصاد",
+   "prereqs": []
+  },
+  {
+   "code": "0302100",
+   "name": "تاريخ الرياضيات",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "0303100",
+   "name": "مقدمة في علم الفلك",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "0503100",
+   "name": "مبادئ السلامة العامة",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "0507100",
+   "name": "مبادئ صيانة السيارات",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "0511100",
+   "name": "مقدمة في أمن المعلومات والشبكات",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "0612100",
+   "name": "مهارات الإنترنت ومواقع التواصل الاجتماعي",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "0613100",
+   "name": "مبادئ الحكومة الإلكترونية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "2903100",
+   "name": "الأمن والأمان الإشعاعي",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "0502101",
+   "name": "التنمية والبيئة",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "0612103",
+   "name": "الثقافة الرقمية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "0100106",
+   "name": "السلامة المرورية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "0501110",
+   "name": "المصادر الطبيعية في الأردن",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "0306111",
+   "name": "الكيمياء والإنسان",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "1901120",
+   "name": "الإسعافات الأولية",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "1901160",
+   "name": "مبادئ الصحة العامة",
+   "hours": 3,
+   "type": "UNIVERSITY_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "bundle": "العلوم والتكنولوجيا والزراعة والصحة",
+   "prereqs": []
+  },
+  {
+   "code": "0613101",
+   "name": "أساسيات في تكنولوجيا المعلومات",
+   "hours": 3,
+   "type": "FACULTY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": []
+  },
+  {
+   "code": "0612102",
+   "name": "الرياضيات المتقطعة",
+   "hours": 3,
+   "type": "FACULTY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": []
+  },
+  {
+   "code": "0303106",
+   "name": "الفيزياء العامة لطلبة الحاسوب",
+   "hours": 3,
+   "type": "FACULTY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": []
+  },
+  {
+   "code": "0302106",
+   "name": "تفاضل وتكامل لطلبة الحاسوب",
+   "hours": 3,
+   "type": "FACULTY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": []
+  },
+  {
+   "code": "0612112",
+   "name": "لغة برمجة (1)",
+   "hours": 3,
+   "type": "FACULTY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": []
+  },
+  {
+   "code": "0302131",
+   "name": "مبادئ في الإحصاء والإحتمالات",
+   "hours": 3,
+   "type": "FACULTY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612102"
+   ]
+  },
+  {
+   "code": "0302241",
+   "name": "جبر خطي (1)",
+   "hours": 3,
+   "type": "FACULTY_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0302106"
+   ]
+  },
+  {
+   "code": "0202100",
+   "name": "مهارات اللغة الانجليزية في تكنولوجيا المعلومات",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0202099"
+   ]
+  },
+  {
+   "code": "0612117",
+   "name": "لغة برمجة (2)",
+   "hours": 2,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612112"
+   ]
+  },
+  {
+   "code": "0612118",
+   "name": "مختبر لغة برمجة (2)",
+   "hours": 1,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612117"
+   ],
+   "concurrent": [
+    "0612117"
+   ]
+  },
+  {
+   "code": "0612201",
+   "name": "النظرية الاحتسابية",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612102"
+   ]
+  },
+  {
+   "code": "0614204",
+   "name": "مقدمة في هندسة البرمجيات",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0613101"
+   ]
+  },
+  {
+   "code": "0614211",
+   "name": "قضايا مهنية وأخلاقية في الحوسبة",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0202101"
+   ]
+  },
+  {
+   "code": "0613212",
+   "name": "تحليل النظم",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0613101"
+   ]
+  },
+  {
+   "code": "0612214",
+   "name": "البرمجة الشيئية (1)",
+   "hours": 2,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612117",
+    "0612118"
+   ]
+  },
+  {
+   "code": "0612215",
+   "name": "مختبر البرمجة الشيئية (1)",
+   "hours": 1,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612118",
+    "0612214"
+   ],
+   "concurrent": [
+    "0612214"
+   ]
+  },
+  {
+   "code": "0612222",
+   "name": "تراكيب البيانات",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612215"
+   ]
+  },
+  {
+   "code": "0612223",
+   "name": "مختبر تراكيب البيانات",
+   "hours": 1,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612215"
+   ]
+  },
+  {
+   "code": "0511231",
+   "name": "تصميم الدارات المنطقية",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612118"
+   ]
+  },
+  {
+   "code": "0613313",
+   "name": "نظم قواعد البيانات",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0613212"
+   ]
+  },
+  {
+   "code": "0612316",
+   "name": "البرمجة بلغة مرئية (1)",
+   "hours": 2,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612215"
+   ]
+  },
+  {
+   "code": "0613316",
+   "name": "مقدمة في برمجة الذكاء الاصطناعي",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0613313"
+   ]
+  },
+  {
+   "code": "0612317",
+   "name": "مختبر البرمجة بلغة مرئية (1)",
+   "hours": 1,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612316",
+    "0612215"
+   ],
+   "concurrent": [
+    "0612316"
+   ]
+  },
+  {
+   "code": "0612318",
+   "name": "البرمجة الشيئية (2)",
+   "hours": 2,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612214",
+    "0612215"
+   ]
+  },
+  {
+   "code": "0612319",
+   "name": "مختبر البرمجة الشيئية (2)",
+   "hours": 1,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612318",
+    "0612215"
+   ],
+   "concurrent": [
+    "0612318"
+   ]
+  },
+  {
+   "code": "0612321",
+   "name": "خوارزميات الحاسوب",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612222"
+   ]
+  },
+  {
+   "code": "0612331",
+   "name": "نظم تشغيل الحاسوب",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612118"
+   ]
+  },
+  {
+   "code": "0612332",
+   "name": "مقدمة في شبكات الحاسوب",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612331"
+   ]
+  },
+  {
+   "code": "0612333",
+   "name": "مختبر خوارزميات الحاسوب",
+   "hours": 1,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612223"
+   ]
+  },
+  {
+   "code": "0613341",
+   "name": "برمجة الإنترنت",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612215"
+   ]
+  },
+  {
+   "code": "0613342",
+   "name": "مختبر برمجة الانترنت",
+   "hours": 1,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612215"
+   ]
+  },
+  {
+   "code": "0612342",
+   "name": "الذكاء الاصطناعي",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612222"
+   ]
+  },
+  {
+   "code": "0612390",
+   "name": "التدريب الميداني",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "PASS_FAIL",
+   "prereqs": [],
+   "minHours": 90
+  },
+  {
+   "code": "0612412",
+   "name": "تصميم المترجمات",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612201"
+   ]
+  },
+  {
+   "code": "0612413",
+   "name": "البرمجة بلغة مرئية (2)",
+   "hours": 2,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612316",
+    "0612317"
+   ]
+  },
+  {
+   "code": "0612414",
+   "name": "مختبر البرمجة بلغة مرئية (2)",
+   "hours": 1,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612413",
+    "0612317"
+   ],
+   "concurrent": [
+    "0612413"
+   ]
+  },
+  {
+   "code": "0613435",
+   "name": "أمن نظم المعلومات",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612332"
+   ]
+  },
+  {
+   "code": "0613458",
+   "name": "نظم دعم القرار وذكاء الأعمال",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612342"
+   ]
+  },
+  {
+   "code": "0612490",
+   "name": "مشروع تخرج - علم الحاسوب",
+   "hours": 3,
+   "type": "MAJOR_COMPULSORY",
+   "gradeType": "PASS_FAIL",
+   "prereqs": [],
+   "minHours": 90
+  },
+  {
+   "code": "0614101",
+   "name": "التسويق الالكتروني",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0613101"
+   ]
+  },
+  {
+   "code": "0613324",
+   "name": "نمذجة ومحاكاة النظم",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612321"
+   ]
+  },
+  {
+   "code": "0511333",
+   "name": "معمارية الحاسوب",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0511231"
+   ]
+  },
+  {
+   "code": "0615334",
+   "name": "الحوسبة عالية الأداء والبيانات الضخمة",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0613313"
+   ]
+  },
+  {
+   "code": "0614351",
+   "name": "إدارة المشاريع البرمجية وجودتها",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0614204"
+   ]
+  },
+  {
+   "code": "0614422",
+   "name": "تفاعل الانسان مع الحاسوب",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0613212"
+   ]
+  },
+  {
+   "code": "0615431",
+   "name": "الحوسبة السحابية",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612332"
+   ]
+  },
+  {
+   "code": "0615433",
+   "name": "انترنت الأشياء",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612332"
+   ]
+  },
+  {
+   "code": "0613434",
+   "name": "نظم الوسائط المتعددة",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612215"
+   ]
+  },
+  {
+   "code": "0612435",
+   "name": "أمن الحاسوب والشبكات",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612332"
+   ]
+  },
+  {
+   "code": "0613443",
+   "name": "تطوير تطبيقات الهواتف الذكية",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0613341"
+   ]
+  },
+  {
+   "code": "0613445",
+   "name": "تطبيقات الذكاء الاصطناعي في التجارة",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0613341"
+   ]
+  },
+  {
+   "code": "0613453",
+   "name": "استرجاع المعلومات",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0613316"
+   ]
+  },
+  {
+   "code": "0613456",
+   "name": "إدارة نظم قواعد البيانات",
+   "hours": 2,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0613313"
+   ]
+  },
+  {
+   "code": "0613457",
+   "name": "مختبر إدارة نظم قواعد البيانات",
+   "hours": 1,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0613313",
+    "0613456"
+   ],
+   "concurrent": [
+    "0613456"
+   ]
+  },
+  {
+   "code": "0612491",
+   "name": "موضوعات خاصة في علم الحاسوب",
+   "hours": 3,
+   "type": "MAJOR_ELECTIVE",
+   "gradeType": "NUMERIC",
+   "prereqs": [
+    "0612332"
+   ]
+  }
+ ]
+}

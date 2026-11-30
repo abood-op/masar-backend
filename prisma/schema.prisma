@@ -1,0 +1,410 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}
+
+enum AcademicRank {
+  LECTURER // مدرس (نصاب 15)
+  ASSISTANT_PROFESSOR // أستاذ مساعد (نصاب 12)
+  ASSOCIATE_PROFESSOR // أستاذ مشارك (نصاب 12)
+  PROFESSOR // أستاذ دكتور (نصاب 9)
+}
+
+enum CourseType {
+  UNIVERSITY_ELECTIVE // اختياري جامعة
+  UNIVERSITY_COMPULSORY // إجباري جامعة
+  FACULTY_COMPULSORY // إجباري كلية
+  MAJOR_ELECTIVE // اختياري تخصص
+  MAJOR_COMPULSORY // إجباري تخصص
+}
+
+enum RoomType {
+  LECTURE_HALL
+  LAB
+}
+
+enum SemesterTerm {
+  FIRST
+  SECOND
+  SUMMER // اختياري، حد أقصى 10 ساعات
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum EnrollmentStatus {
+  REGISTERED
+  PASSED
+  FAILED
+}
+
+enum GradeType {
+  NUMERIC // ع: علامة رقمية
+  PASS_FAIL // ن: ناجح/راسب بدون علامة
+}
+
+enum ExamType {
+  MIDTERM
+  FINAL
+}
+
+enum DraftStatus {
+  DRAFT
+  CONFIRMED
+}
+
+// ============================================================
+// USERS
+// ============================================================
+model User {
+  id           Int      @id @default(autoincrement())
+  universityId String   @unique @map("university_id")
+  passwordHash String   @map("password_hash")
+  role         Role
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  student       Student?
+  instructor    Instructor?
+  admin         Admin?
+  announcements Announcement[]
+
+  @@map("users")
+}
+
+model Major {
+  id            Int    @id @default(autoincrement())
+  code          String @unique
+  name          String @unique
+  requiredHours Int    @map("required_hours")
+
+  students    Student[]
+  instructors Instructor[]
+  studyPlan   StudyPlanCourse[]
+
+  @@map("majors")
+}
+
+model Student {
+  userId         Int      @id @map("user_id")
+  name           String
+  majorId        Int      @map("major_id")
+  entryYear      Int      @map("entry_year")
+  gpa            Decimal  @default(0) @db.Decimal(5, 2) // من 100
+  completedHours Int      @default(0) @map("completed_hours")
+  batchRank      Int?     @map("batch_rank")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  major          Major             @relation(fields: [majorId], references: [id])
+  enrollments    Enrollment[]
+  scheduleDrafts ScheduleDraft[]
+  honorEntries   HonorBoardEntry[]
+
+  @@index([majorId, entryYear])
+  @@map("students")
+}
+
+model Instructor {
+  userId       Int          @id @map("user_id")
+  name         String
+  majorId      Int          @map("major_id")
+  academicRank AcademicRank @map("academic_rank")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  user              User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  major             Major                        @relation(fields: [majorId], references: [id])
+  sections          Section[]
+  semesterSettings  InstructorSemesterSetting[]
+  coursePreferences InstructorCoursePreference[]
+
+  @@map("instructors")
+}
+
+model Admin {
+  userId Int    @id @map("user_id")
+  name   String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admins")
+}
+
+// ============================================================
+// ACADEMIC
+// ============================================================
+model Course {
+  id          Int       @id @default(autoincrement())
+  code        String    @unique
+  name        String
+  creditHours Int       @map("credit_hours") // 0 مسموح (مواد المستوى/التسوية)
+  gradeType   GradeType @default(NUMERIC) @map("grade_type")
+
+  enrollments Enrollment[]                 @relation("CourseEnrollments")
+  sections    Section[]
+  preferences InstructorCoursePreference[]
+  inPlans     StudyPlanCourse[]
+
+  @@map("courses")
+}
+
+// المادة داخل خطة تخصص معيّن (نوعها ومتطلباتها يختلفان من خطة لأخرى)
+model StudyPlanCourse {
+  id                Int        @id @default(autoincrement())
+  majorId           Int        @map("major_id")
+  courseId          Int        @map("course_id")
+  type              CourseType
+  minCompletedHours Int?       @map("min_completed_hours") // متطلب "90 س.م"
+
+  major         Major          @relation(fields: [majorId], references: [id], onDelete: Cascade)
+  course        Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  prerequisites Prerequisite[] @relation("PlanCourseToPrereqs")
+  requiredFor   Prerequisite[] @relation("PlanPrereqToCourses")
+
+  @@unique([majorId, courseId])
+  @@index([courseId])
+  @@map("study_plan_courses")
+}
+
+// المتطلب مقيّد بنفس الخطة: المادة ومتطلبها لازم يكونوا بخطة نفس التخصص
+model Prerequisite {
+  majorId         Int     @map("major_id")
+  courseId        Int     @map("course_id")
+  prerequisiteId  Int     @map("prerequisite_id")
+  canBeConcurrent Boolean @default(false) @map("can_be_concurrent") // ★ يجوز بالتزامن
+
+  planCourse   StudyPlanCourse @relation("PlanCourseToPrereqs", fields: [majorId, courseId], references: [majorId, courseId], onDelete: Cascade)
+  prerequisite StudyPlanCourse @relation("PlanPrereqToCourses", fields: [majorId, prerequisiteId], references: [majorId, courseId], onDelete: Cascade)
+
+  @@id([majorId, courseId, prerequisiteId])
+  @@map("prerequisites")
+}
+
+model Semester {
+  id           Int          @id @default(autoincrement())
+  academicYear String       @map("academic_year") // مثال: 2026/2027
+  term         SemesterTerm
+  isCurrent    Boolean      @default(false) @map("is_current")
+
+  sections           Section[]
+  enrollments        Enrollment[]
+  exams              Exam[]
+  scheduleDrafts     ScheduleDraft[]
+  honorEntries       HonorBoardEntry[]
+  instructorSettings InstructorSemesterSetting[]
+  coursePreferences  InstructorCoursePreference[]
+
+  @@unique([academicYear, term])
+  @@map("semesters")
+}
+
+model Room {
+  id       Int      @id @default(autoincrement())
+  name     String   @unique
+  capacity Int
+  type     RoomType
+
+  sections  Section[]
+  examRooms ExamRoom[]
+
+  @@map("rooms")
+}
+
+// ============================================================
+// INSTRUCTOR SETTINGS
+// ============================================================
+model InstructorSemesterSetting {
+  id               Int     @id @default(autoincrement())
+  instructorId     Int     @map("instructor_id")
+  semesterId       Int     @map("semester_id")
+  isAvailable      Boolean @default(true) @map("is_available")
+  acceptsExtraLoad Boolean @default(false) @map("accepts_extra_load")
+
+  instructor Instructor @relation(fields: [instructorId], references: [userId], onDelete: Cascade)
+  semester   Semester   @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+
+  @@unique([instructorId, semesterId])
+  @@map("instructor_semester_settings")
+}
+
+model InstructorCoursePreference {
+  id           Int @id @default(autoincrement())
+  instructorId Int @map("instructor_id")
+  semesterId   Int @map("semester_id")
+  courseId     Int @map("course_id")
+
+  instructor Instructor @relation(fields: [instructorId], references: [userId], onDelete: Cascade)
+  semester   Semester   @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  course     Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([instructorId, semesterId, courseId])
+  @@map("instructor_course_preferences")
+}
+
+// ============================================================
+// GAZETTE (الجريدة): الشعبة + موعدها وقاعتها
+// ============================================================
+model Section {
+  id           Int           @id @default(autoincrement())
+  semesterId   Int           @map("semester_id")
+  courseId     Int           @map("course_id")
+  number       Int
+  instructorId Int?          @map("instructor_id")
+  roomId       Int           @map("room_id")
+  days         Int[] // 0 = الأحد ... 6 = السبت
+  startTime    DateTime      @map("start_time") @db.Time(0)
+  endTime      DateTime      @map("end_time") @db.Time(0)
+  status       PublishStatus @default(DRAFT)
+
+  semester    Semester            @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  course      Course              @relation(fields: [courseId], references: [id])
+  instructor  Instructor?         @relation(fields: [instructorId], references: [userId], onDelete: SetNull)
+  room        Room                @relation(fields: [roomId], references: [id])
+  enrollments Enrollment[]
+  draftItems  ScheduleDraftItem[]
+  exams       Exam[]
+
+  @@unique([semesterId, courseId, number])
+  @@index([semesterId])
+  @@index([instructorId])
+  @@index([roomId])
+  @@map("sections")
+}
+
+// ============================================================
+// ENROLLMENT & AI DRAFT
+// ============================================================
+model Enrollment {
+  id         Int              @id @default(autoincrement())
+  studentId  Int              @map("student_id")
+  courseId   Int              @map("course_id")
+  semesterId Int              @map("semester_id")
+  sectionId  Int?             @map("section_id")
+  status     EnrollmentStatus @default(REGISTERED)
+  grade      Decimal?         @db.Decimal(5, 2)
+
+  student  Student  @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+  course   Course   @relation("CourseEnrollments", fields: [courseId], references: [id])
+  semester Semester @relation(fields: [semesterId], references: [id])
+  section  Section? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+
+  @@unique([studentId, courseId, semesterId])
+  @@index([studentId, semesterId])
+  @@index([sectionId])
+  @@map("enrollments")
+}
+
+model ScheduleDraft {
+  id          Int         @id @default(autoincrement())
+  studentId   Int         @map("student_id")
+  semesterId  Int         @map("semester_id")
+  targetHours Int         @map("target_hours")
+  status      DraftStatus @default(DRAFT)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  confirmedAt DateTime?   @map("confirmed_at")
+
+  student  Student             @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+  semester Semester            @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  items    ScheduleDraftItem[]
+
+  @@unique([studentId, semesterId])
+  @@map("schedule_drafts")
+}
+
+model ScheduleDraftItem {
+  id        Int @id @default(autoincrement())
+  draftId   Int @map("draft_id")
+  sectionId Int @map("section_id")
+
+  draft   ScheduleDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  section Section       @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([draftId, sectionId])
+  @@map("schedule_draft_items")
+}
+
+// ============================================================
+// EXAMS
+// ============================================================
+model Exam {
+  id         Int           @id @default(autoincrement())
+  semesterId Int           @map("semester_id")
+  sectionId  Int           @map("section_id")
+  type       ExamType
+  date       DateTime      @db.Date
+  startTime  DateTime      @map("start_time") @db.Time(0)
+  endTime    DateTime      @map("end_time") @db.Time(0)
+  status     PublishStatus @default(DRAFT)
+
+  semester Semester   @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  section  Section    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  rooms    ExamRoom[]
+
+  @@unique([sectionId, type])
+  @@index([semesterId, date])
+  @@map("exams")
+}
+
+model ExamRoom {
+  examId Int @map("exam_id")
+  roomId Int @map("room_id")
+
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  room Room @relation(fields: [roomId], references: [id])
+
+  @@id([examId, roomId])
+  @@map("exam_rooms")
+}
+
+// ============================================================
+// COMMUNITY
+// ============================================================
+model Announcement {
+  id          Int      @id @default(autoincrement())
+  title       String
+  body        String   @db.Text
+  imageUrl    String?  @map("image_url")
+  createdById Int?     @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("announcements")
+}
+
+model HonorBoardEntry {
+  id            Int     @id @default(autoincrement())
+  semesterId    Int     @map("semester_id")
+  studentId     Int     @map("student_id")
+  semesterGpa   Decimal @map("semester_gpa") @db.Decimal(5, 2) // من 100
+  semesterHours Int     @map("semester_hours")
+  isPublished   Boolean @default(false) @map("is_published")
+
+  semester Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  student  Student  @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+
+  @@unique([semesterId, studentId])
+  @@map("honor_board_entries")
+}

@@ -13,5 +13,5 @@ node_modules
 # أدوات المحرر
 .windsurf/
 .agents/
-.claude/settings.local.json
+.claude/
 skills-lock.json

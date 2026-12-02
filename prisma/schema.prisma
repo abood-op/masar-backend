@@ -161,7 +161,7 @@ model Course {
   creditHours Int       @map("credit_hours") // 0 مسموح (مواد المستوى/التسوية)
   gradeType   GradeType @default(NUMERIC) @map("grade_type")
 
-  enrollments Enrollment[]                 @relation("CourseEnrollments")
+  enrollments Enrollment[] @relation("CourseEnrollments")
   sections    Section[]
   preferences InstructorCoursePreference[]
   inPlans     StudyPlanCourse[]
@@ -384,13 +384,18 @@ model Announcement {
   id          Int      @id @default(autoincrement())
   title       String
   body        String   @db.Text
+  location    String? // المكان / المنصة
+  link        String? // رابط اختياري (يظهر كزر إذا موجود)
+  linkLabel   String?  @map("link_label") // وصف الزر (مثلاً: التسجيل في الورشة)
+  isPinned    Boolean  @default(false) @map("is_pinned")
   imageUrl    String?  @map("image_url")
   createdById Int?     @map("created_by_id")
   createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
 
-  @@index([createdAt])
+  @@index([isPinned, createdAt])
   @@map("announcements")
 }
 

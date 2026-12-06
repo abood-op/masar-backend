@@ -9,6 +9,7 @@ import instructorRoutes from './src/routes/instructor.js';
 import adminRoutes from './src/routes/admin.js';
 import { notFound, errorHandler } from './src/middlewares/errorHandler.js';
 import authRoutes from './src/routes/auth.js';
+import semesterRoutes from './src/routes/semester.js';
 
 const app = express();
 
@@ -19,6 +20,7 @@ app.use(cors({
 app.use(express.json());
 app.use(cookieParser());
 
+app.use('/semester', semesterRoutes);
 app.use('/auth', authRoutes);
 app.use('/student', studentRoutes);
 app.use('/instructor', instructorRoutes);

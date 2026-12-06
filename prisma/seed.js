@@ -11,7 +11,7 @@ async function main() {
   console.log('🧹 تفريغ الجداول...')
   // الترتيب مهم بسبب العلاقات؛ TRUNCATE ... CASCADE يضمن نظافة كاملة ويصفّر العدّادات
   await prisma.$executeRawUnsafe(`
-    TRUNCATE TABLE honor_board_entries, announcements, exam_rooms, exams, schedule_draft_items,
+    TRUNCATE TABLE instructor_office_hours, honor_board_entries, announcements, exam_rooms, exams, schedule_draft_items,
       schedule_drafts, enrollments, sections, instructor_course_preferences,
       instructor_semester_settings, rooms, semesters, prerequisites, study_plan_courses,
       courses, admins, instructors, students, majors, users RESTART IDENTITY CASCADE`)
@@ -46,9 +46,11 @@ async function main() {
 
   // --- الفصول والقاعات ---
   await prisma.semester.createMany({
-    data: D.semesters.map(({ academicYear, term, isCurrent }) => ({ academicYear, term, isCurrent })),
+    // الفصول الماضية + الحالي + المستقبلية (بترتيب السلسلة، فالـ id زمني)
+    data: [...D.semesters, ...D.futureSemesters].map(({ academicYear, term, isCurrent }) => ({ academicYear, term, isCurrent })),
   })
   const sems = await prisma.semester.findMany({ orderBy: { id: 'asc' } }) // نفس ترتيب الإدخال
+  const curIdx = D.semesters.length - 1 // فهرس الفصل الحالي (الفصول المستقبلية بعده)
   await prisma.room.createMany({ data: D.rooms })
   const roomId = Object.fromEntries((await prisma.room.findMany()).map((r) => [r.name, r.id]))
 
@@ -73,7 +75,8 @@ async function main() {
     })
   console.log(`👤 ${D.students.length} طالب، ${D.instructors.length} مدرس، 1 أدمن`)
 
-  const cur = sems[sems.length - 1]
+  const cur = sems[curIdx]
+  const nextSem = sems[curIdx + 1] // الفصل التالي (2026/2027 الثاني)
   // إعدادات المدرسين للفصل الحالي + المواد اللي بدّهم يدرسوها
   await prisma.instructorSemesterSetting.createMany({
     data: D.instructors.map((i, k) => ({ instructorId: uid[i.universityId], semesterId: cur.id, isAvailable: true, acceptsExtraLoad: k % 4 === 0 })),
@@ -85,13 +88,13 @@ async function main() {
   }
   await prisma.instructorCoursePreference.createMany({ data: [...prefs.values()] })
 
-  // --- الجريدة الحالية (منشورة) ---
+  // --- جريدة الفصل الحالي (DRAFT: جريدة الفصل التالي هي المنشورة، وبأي لحظة جريدة وحدة بس منشورة) ---
   const sectionId = {}
   for (const s of D.sections) {
     const created = await prisma.section.create({
       data: {
         semesterId: cur.id, courseId: courseId[s.courseCode], number: s.number, instructorId: uid[s.instructorUid],
-        roomId: roomId[s.roomName], days: s.days, startTime: time(s.start), endTime: time(s.end), status: 'PUBLISHED',
+        roomId: roomId[s.roomName], days: s.days, startTime: time(s.start), endTime: time(s.end), status: 'DRAFT',
       },
     })
     sectionId[`${s.courseCode}|${s.number}|${s.studentUids.join(',')}`] = created.id
@@ -100,11 +103,29 @@ async function main() {
   const sectionOf = new Map() // `${studentUid}|${courseCode}` -> sectionId
   for (const s of D.sections) for (const u of s.studentUids) sectionOf.set(`${u}|${s.courseCode}`, s.id)
 
+  // --- جريدة الفصل التالي (منشورة) لتجريب اقتراح الجدول ---
+  await prisma.section.createMany({
+    data: D.nextSections.map((s) => ({
+      semesterId: nextSem.id, courseId: courseId[s.courseCode], number: s.number, instructorId: uid[s.instructorUid],
+      roomId: roomId[s.roomName], days: s.days, startTime: time(s.start), endTime: time(s.end), status: 'PUBLISHED',
+    })),
+  })
+  console.log(`📅 ${sems.length} فصل، وجريدة ${nextSem.academicYear} ${nextSem.term}: ${D.nextSections.length} شعبة منشورة`)
+
+  // --- الساعات المكتبية (الفصل الحالي + التالي) ---
+  await prisma.instructorOfficeHour.createMany({
+    data: D.officeHours.map((o) => ({
+      instructorId: uid[o.instructorUid], semesterId: o.semIdx === 'current' ? cur.id : nextSem.id,
+      dayOfWeek: o.day, startTime: time(o.start), endTime: time(o.end),
+    })),
+  })
+  console.log(`🕐 ${D.officeHours.length} فترة ساعات مكتبية`)
+
   // --- التسجيلات ---
   await prisma.enrollment.createMany({
     data: D.enrollments.map((e) => ({
       studentId: uid[e.studentUid], courseId: courseId[e.courseCode], semesterId: sems[e.semIdx].id,
-      sectionId: e.semIdx === sems.length - 1 ? sectionOf.get(`${e.studentUid}|${e.courseCode}`) ?? null : null,
+      sectionId: e.semIdx === curIdx ? sectionOf.get(`${e.studentUid}|${e.courseCode}`) ?? null : null,
       status: e.status, grade: e.grade,
     })),
   })

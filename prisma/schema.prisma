@@ -138,8 +138,27 @@ model Instructor {
   sections          Section[]
   semesterSettings  InstructorSemesterSetting[]
   coursePreferences InstructorCoursePreference[]
+  officeHours       InstructorOfficeHour[]
 
   @@map("instructors")
+}
+
+// الساعات المكتبية: كل فترة صف (يوم + بداية + نهاية) لكل دكتور بكل فصل
+// اليوم "غير المتاح" = ما إله صفوف
+model InstructorOfficeHour {
+  id           Int      @id @default(autoincrement())
+  instructorId Int      @map("instructor_id")
+  semesterId   Int      @map("semester_id")
+  dayOfWeek    Int      @map("day_of_week") // 0 = الأحد ... 4 = الخميس
+  startTime    DateTime @map("start_time") @db.Time(0)
+  endTime      DateTime @map("end_time") @db.Time(0)
+
+  instructor Instructor @relation(fields: [instructorId], references: [userId], onDelete: Cascade)
+  semester   Semester   @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+
+  @@unique([instructorId, semesterId, dayOfWeek, startTime])
+  @@index([instructorId, semesterId])
+  @@map("instructor_office_hours")
 }
 
 model Admin {
@@ -214,6 +233,7 @@ model Semester {
   honorEntries       HonorBoardEntry[]
   instructorSettings InstructorSemesterSetting[]
   coursePreferences  InstructorCoursePreference[]
+  officeHours        InstructorOfficeHour[]
 
   @@unique([academicYear, term])
   @@map("semesters")

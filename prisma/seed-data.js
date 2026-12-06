@@ -342,3 +342,135 @@ export const planData = plans.map((p) => ({
     prereqs: c.prereqs, concurrent: c.concurrent || [],
   })),
 }))
+
+// =====================================================================
+// الفصول المستقبلية + جريدة الفصل التالي (منشورة) لتجريب اقتراح الجدول
+// ملاحظة: هذا القسم بآخر الملف ويستخدم مولّد أرقام مستقل (rnd2)،
+// فبيانات الطلاب والجريدة الحالية فوق ما بتتغير أبداً.
+// =====================================================================
+const rnd2 = mulberry32(777)
+const pick2 = (arr) => arr[Math.floor(rnd2() * arr.length)]
+
+// سلسلة الفصول: أول ← ثاني ← صيفي ← أول (السنة الجاية). الصيفي يتبع سنة الثاني قبله.
+// الترتيب هنا = ترتيب الإدخال بالداتا بيس = ترتيب الـ id (زمني)
+export const futureSemesters = (() => {
+  const out = [
+    { academicYear: '2026/2027', term: 'SECOND' },
+    { academicYear: '2026/2027', term: 'SUMMER' },
+  ]
+  for (let y = 2027; y <= 2035; y++)
+    for (const term of ['FIRST', 'SECOND', 'SUMMER']) out.push({ academicYear: `${y}/${y + 1}`, term })
+  return out.map((s) => ({ ...s, isCurrent: false }))
+})()
+
+// طلب الفصل التالي: كل طالب بيختار مواد بافتراض إنه بينجح بمواد الفصل الحالي
+// (المتطلب مستوفى إذا الطالب "أخذ" المادة، ناجح أو راسب؛ والمادة الراسبة بتضل مطلوبة = إعادة)
+const nextDemand = new Map() // courseCode -> [studentUid]
+for (const st of students) {
+  const plan = plans.find((p) => p.major.code === st.majorCode)
+  const mine = enrollments.filter((e) => e.studentUid === st.universityId)
+  const attempted = new Set(mine.map((e) => e.courseCode))
+  const passedOrCurrent = new Set(mine.filter((e) => e.status !== 'FAILED').map((e) => e.courseCode))
+  const done =
+    st.completedHours +
+    mine.filter((e) => e.status === 'REGISTERED').reduce((s, e) => s + courseMap.get(e.courseCode).creditHours, 0)
+
+  const typeHours = {}
+  for (const code of passedOrCurrent) {
+    const pc = plan.courses.find((c) => c.code === code)
+    if (pc && pc.type in CAP) typeHours[pc.type] = (typeHours[pc.type] || 0) + pc.hours
+  }
+
+  const eligible = plan.courses
+    .filter((c) => !passedOrCurrent.has(c.code))
+    .filter((c) => !(c.minHours && done < c.minHours))
+    .sort((a, b) => level(a.code) - level(b.code) || a.code.localeCompare(b.code))
+
+  const chosen = []
+  let hours = 0
+  for (let pass = 0; pass < 2; pass++) {
+    // مرحلتين: عشان المتطلب المتزامن (مثل المختبر) ينضاف بعد مادته النظرية
+    for (const c of eligible) {
+      if (hours >= 15) break
+      if (chosen.includes(c.code) || hours + c.hours > 18) continue
+      if (c.type in CAP && (typeHours[c.type] || 0) + c.hours > CAP[c.type]) continue
+      const ok = c.prereqs.every((p) => attempted.has(p) || (chosen.includes(p) && (c.concurrent || []).includes(p)))
+      if (!ok) continue
+      chosen.push(c.code)
+      hours += c.hours
+      if (c.type in CAP) typeHours[c.type] = (typeHours[c.type] || 0) + c.hours
+    }
+  }
+  for (const code of chosen) {
+    if (!nextDemand.has(code)) nextDemand.set(code, [])
+    nextDemand.get(code).push(st.universityId)
+  }
+}
+
+// جدولة شعب الفصل التالي (نفس منطق الجريدة الحالية، بدون تعارض قاعات/مدرسين)
+const daysFor2 = (c) => (c.creditHours >= 3 ? [0, 2, 4] : c.creditHours === 2 ? [1, 3] : [pick2([0, 1, 2, 3, 4])])
+const occupied2 = { room: new Map(), instr: new Map() }
+const instrLoad2 = new Map()
+export const nextSections = [] // { courseCode, number, instructorUid, roomName, days, start, end }
+for (const [code, uids] of [...nextDemand].sort((a, b) => a[0].localeCompare(b[0]))) {
+  const c = courseMap.get(code)
+  const isLab = c.name.includes('مختبر')
+  const capacity = isLab ? 25 : 50
+  const groups = []
+  for (let i = 0; i < uids.length; i += capacity) groups.push(uids.slice(i, i + capacity))
+  groups.forEach((group, gi) => {
+    const first = students.find((s) => s.universityId === group[0])
+    const pool = instructors.filter((i) => i.majorCode === first.majorCode)
+    const roomsOfType = rooms.filter((r) => r.type === (isLab ? 'LAB' : 'LECTURE_HALL'))
+    const days = daysFor2(c), len = lengthFor(c)
+    let done = false
+    for (let startMin = 8 * 60; startMin + len <= 17 * 60 && !done; startMin += 60) {
+      const candidates = [...pool, ...instructors.filter((i) => !pool.includes(i))].sort(
+        (a, b) => (instrLoad2.get(a.universityId) || 0) - (instrLoad2.get(b.universityId) || 0),
+      )
+      for (const inst of candidates) {
+        const r = roomsOfType.find((rm) => !clash(occupied2.room.get(rm.name), days, startMin, startMin + len))
+        if (!r || clash(occupied2.instr.get(inst.universityId), days, startMin, startMin + len)) continue
+        reserve(occupied2.room, r.name, days, startMin, startMin + len)
+        reserve(occupied2.instr, inst.universityId, days, startMin, startMin + len)
+        instrLoad2.set(inst.universityId, (instrLoad2.get(inst.universityId) || 0) + c.creditHours)
+        nextSections.push({ courseCode: code, number: gi + 1, instructorUid: inst.universityId, roomName: r.name, days, start: startMin, end: startMin + len })
+        done = true
+        break
+      }
+    }
+    if (!done) throw new Error(`تعذر جدولة ${code} بالفصل التالي`)
+  })
+}
+
+// =====================================================================
+// الساعات المكتبية للدكاترة (الفصل الحالي + التالي)
+// 2-3 فترات (ساعة لكل فترة) بأيام مختلفة من الأحد للخميس، بين 9:00 و16:00،
+// ما بتتعارض مع محاضرات الدكتور بنفس الفصل. و4 دكاترة بدون ساعات بالفصل الحالي.
+// مولّد أرقام مستقل (rnd3) فما بتتغير أي بيانات فوق.
+// =====================================================================
+const rnd3 = mulberry32(31337)
+const EMPTY_CURRENT = new Set(instructors.filter((_, i) => i % 6 === 5).slice(0, 4).map((i) => i.universityId))
+
+function buildOfficeHours(semKey, semSections, skip) {
+  const out = []
+  for (const inst of instructors) {
+    if (skip.has(inst.universityId)) continue
+    const teaching = semSections.filter((s) => s.instructorUid === inst.universityId)
+    const busy = (day, start, end) => teaching.some((s) => s.days.includes(day) && start < s.end && s.start < end)
+    const days = [0, 1, 2, 3, 4].sort(() => rnd3() - 0.5)
+    const want = 2 + Math.floor(rnd3() * 2) // 2 أو 3
+    for (const day of days) {
+      if (out.filter((o) => o.instructorUid === inst.universityId && o.semIdx === semKey).length >= want) break
+      const starts = [9, 10, 11, 12, 13, 14, 15].map((h) => h * 60).sort(() => rnd3() - 0.5)
+      const start = starts.find((st) => !busy(day, st, st + 60))
+      if (start !== undefined) out.push({ instructorUid: inst.universityId, semIdx: semKey, day, start, end: start + 60 })
+    }
+  }
+  return out
+}
+
+export const officeHours = [
+  ...buildOfficeHours('current', sections, EMPTY_CURRENT),
+  ...buildOfficeHours('next', nextSections, new Set()),
+]

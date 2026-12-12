@@ -180,7 +180,7 @@ model Course {
   creditHours Int       @map("credit_hours") // 0 مسموح (مواد المستوى/التسوية)
   gradeType   GradeType @default(NUMERIC) @map("grade_type")
 
-  enrollments Enrollment[] @relation("CourseEnrollments")
+  enrollments Enrollment[]                 @relation("CourseEnrollments")
   sections    Section[]
   preferences InstructorCoursePreference[]
   inPlans     StudyPlanCourse[]
@@ -339,7 +339,6 @@ model ScheduleDraft {
   id          Int         @id @default(autoincrement())
   studentId   Int         @map("student_id")
   semesterId  Int         @map("semester_id")
-  targetHours Int         @map("target_hours")
   status      DraftStatus @default(DRAFT)
   createdAt   DateTime    @default(now()) @map("created_at")
   confirmedAt DateTime?   @map("confirmed_at")

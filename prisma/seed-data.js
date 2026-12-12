@@ -285,17 +285,32 @@ export const exams = []
   }
 }
 
-// ---------- لوحة الشرف: أعلى طلاب الفصل الماضي ----------
+// ---------- لوحة الشرف: كل الفصول العادية الماضية (منشورة) ----------
+// القاعدة: معدل فصلي ≥ 84 و ساعات مسجّلة بالفصل ≥ 15
+// الساعات = كل مواد الفصل (حتى الراسبة ومواد النجاح والرسوب)
+// المعدل الفصلي = المواد الرقمية بساعات > 0 (حتى الراسبة بعلامتها)
+export const HONOR_MIN_HOURS = 15
 export const honor = []
-{
-  let prev = CUR - 1
-  while (semesters[prev].term === 'SUMMER') prev--
-  const rows = students
-    .map((s) => ({ uid: s.universityId, ...(semGpa.get(`${s.universityId}|${prev}`) || {}) }))
-    .filter((r) => r.hours >= 12 && r.gpa >= EXCELLENT_FROM)
-    .sort((a, b) => b.gpa - a.gpa)
-    .slice(0, 10)
-  rows.forEach((r, i) => honor.push({ uid: r.uid, semIdx: prev, gpa: r.gpa, hours: r.hours, isPublished: i < 5 }))
+for (let si = 0; si < CUR; si++) {
+  if (semesters[si].term === 'SUMMER') continue
+  const bySt = new Map()
+  for (const e of enrollments) {
+    if (e.semIdx !== si) continue
+    const c = courseMap.get(e.courseCode)
+    const r = bySt.get(e.studentUid) ?? { hours: 0, ws: 0, gh: 0 }
+    r.hours += c.creditHours
+    if (c.gradeType === 'NUMERIC' && c.creditHours > 0 && e.grade !== null) {
+      r.ws += e.grade * c.creditHours
+      r.gh += c.creditHours
+    }
+    bySt.set(e.studentUid, r)
+  }
+  for (const [uid, r] of bySt) {
+    const gpa = r.gh > 0 ? Math.round((r.ws / r.gh) * 100) / 100 : 0
+    if (r.hours >= HONOR_MIN_HOURS && gpa >= EXCELLENT_FROM) {
+      honor.push({ uid, semIdx: si, gpa, hours: r.hours, isPublished: true })
+    }
+  }
 }
 
 export const announcements = [

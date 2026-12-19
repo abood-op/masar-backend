@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/student/schedule/options"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('الحالة 200', () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      pm.test('في خيارات', () => pm.expect(data.options.length).to.be.above(0));
+      pm.test('كل خيار فيه العلامات', () => pm.expect(data.options[0]).to.include.keys('inDraft', 'conflict', 'exceedsLimit'));
+      const free = data.options.find((o) => !o.inDraft && !o.conflict && !o.exceedsLimit);
+      if (free) pm.collectionVariables.set('sectionId', free.sectionId);
+    language: text/javascript
+order: 12000

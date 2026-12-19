@@ -10,6 +10,11 @@ import {
     publishHonorBoard,
     unpublishHonorBoard,
 } from '../controllers/honorBoard.js';
+import {
+    getExams,
+    publishExams,
+    unpublishExams
+} from '../controllers/examSchedule.js';
 
 const router = Router();
 
@@ -28,4 +33,7 @@ router.get('/honor-board', getAdminHonorBoard);
 router.post('/honor-board/generate', generateHonorBoard);
 router.patch('/honor-board/publish', publishHonorBoard);
 router.patch('/honor-board/unpublish', unpublishHonorBoard);
+router.get('/exams', getExams);
+router.patch('/exams/publish', publishExams);
+router.patch('/exams/unpublish', unpublishExams);
 export default router

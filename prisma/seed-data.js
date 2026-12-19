@@ -64,10 +64,54 @@ export const semesters = [
 }))
 
 // ---------- القاعات ----------
-export const rooms = [
-  ...Array.from({ length: 8 }, (_, i) => ({ name: `IT-${101 + i}`, capacity: 50, type: 'LECTURE_HALL' })),
-  ...Array.from({ length: 4 }, (_, i) => ({ name: `IT-LAB${i + 1}`, capacity: 25, type: 'LAB' })),
+// القاعات الحقيقية (room_capacity_inventory.csv): [الرمز، الاسم، النوع، السعة، كلية القاعة الخارجية]
+// القاعات الخارجية سعتها تقديرية، وبتستقبل مواد متطلبات الجامعة اللي بتندرّس برا الكلية
+const ROOM_DATA = [
+  ['T101', '101تكنولوجيا', 'classroom', 73],
+  ['T102', '102تكنولوجيا', 'classroom', 70],
+  ['T103', '103تكنولوجيا', 'classroom', 69],
+  ['T104', '104تكنولوجيا', 'classroom', 70],
+  ['T105', '105تكنولوجيا', 'classroom', 78],
+  ['T204', '204تكنولوجيا', 'classroom', 75],
+  ['LAB_DUAL', 'م.ح دراسات الثنائية', 'computer_lab', 30],
+  ['LAB1', 'م.ح.ت.م1', 'computer_lab', 38],
+  ['LAB2', 'م.ح.ت.م2', 'computer_lab', 38],
+  ['LAB3', 'م.ح.ت.م3', 'computer_lab', 28],
+  ['LAB4', 'م.ح.ت.م4', 'computer_lab', 28],
+  ['LAB5', 'م.ح.ت.م5', 'computer_lab', 27],
+  ['LAB6', 'م.ح.ت.م6', 'computer_lab', 28],
+  ['LAB7', 'م.ح.ت.م7', 'computer_lab', 21],
+  ['LAB_IOT', 'مختبر انترنت الأشياء', 'computer_lab', 13],
+  ['LAB_GIZ', 'مختبر GIZ', 'computer_lab', 20],
+  ['EXT_LANG_1', 'خارج الكلية — قاعة لغات تقديرية', 'external_languages_classroom', 100, '02'],
+  ['EXT_SCIENCE_1', 'خارج الكلية — قاعة علوم تقديرية', 'external_science_classroom', 100, '03'],
+  ['EXT_ENG_1', 'خارج الكلية — قاعة هندسة تقديرية', 'external_engineering_classroom', 100, '05'],
+  ['EXT_ENG_LAB_1', 'خارج الكلية — مختبر هندسة تقديري', 'external_engineering_lab', 40, '05'],
 ]
+export const rooms = ROOM_DATA.map(([, name, type, capacity]) => ({
+  name,
+  capacity,
+  type: type.endsWith('lab') ? 'LAB' : 'LECTURE_HALL',
+}))
+const ROOM_META = new Map(ROOM_DATA.map(([code, name, type, , faculty]) => [name, { code, external: type.startsWith('external'), faculty }]))
+
+// أكبر شعبة = أكبر قاعة من نوعها داخل الكلية
+const MAX_GROUP = {
+  LAB: Math.max(...rooms.filter((r) => r.type === 'LAB' && !ROOM_META.get(r.name).external).map((r) => r.capacity)),
+  LECTURE_HALL: Math.max(...rooms.filter((r) => r.type === 'LECTURE_HALL' && !ROOM_META.get(r.name).external).map((r) => r.capacity)),
+}
+
+// القاعات المناسبة لشعبة: نفس النوع وسعتها تكفي، الأصغر أول (عشان القاعات الكبيرة تضل للشعب الكبيرة)
+// مواد الكلية (06) بقاعات الكلية، ومواد الكليات الثانية بالقاعة الخارجية لكليتها أول، وبعدين أي قاعة
+function roomsFor(courseCode, isLab, size) {
+  const type = isLab ? 'LAB' : 'LECTURE_HALL'
+  const fits = rooms.filter((r) => r.type === type && r.capacity >= size).sort((a, b) => a.capacity - b.capacity)
+  const college = fits.filter((r) => !ROOM_META.get(r.name).external)
+  if (courseCode.startsWith('06')) return college
+  const external = fits.filter((r) => ROOM_META.get(r.name).external)
+  const own = external.filter((r) => ROOM_META.get(r.name).faculty === courseCode.slice(0, 2))
+  return [...own, ...external.filter((r) => !own.includes(r)), ...college]
+}
 
 // ---------- أسماء ----------
 const FIRST_M = ['محمد', 'أحمد', 'عمر', 'خالد', 'يوسف', 'إبراهيم', 'عبدالله', 'سامر', 'ليث', 'زيد', 'حمزة', 'مؤمن', 'طارق', 'باسل', 'أنس']
@@ -240,13 +284,13 @@ const instrLoad = new Map()
 for (const [code, uids] of byCourse) {
   const c = courseMap.get(code)
   const isLab = c.name.includes('مختبر')
-  const capacity = isLab ? 25 : 50
+  const capacity = MAX_GROUP[isLab ? 'LAB' : 'LECTURE_HALL']
   const groups = []
   for (let i = 0; i < uids.length; i += capacity) groups.push(uids.slice(i, i + capacity))
   groups.forEach((group, gi) => {
     const first = students.find((s) => s.universityId === group[0])
     const pool = instructors.filter((i) => i.majorCode === first.majorCode)
-    const roomsOfType = rooms.filter((r) => r.type === (isLab ? 'LAB' : 'LECTURE_HALL'))
+    const roomsOfType = roomsFor(code, isLab, group.length)
     const days = daysFor(c), len = lengthFor(c)
     let done = false
     for (let startMin = 8 * 60; startMin + len <= 17 * 60 && !done; startMin += 60) {
@@ -430,13 +474,13 @@ export const nextSections = [] // { courseCode, number, instructorUid, roomName,
 for (const [code, uids] of [...nextDemand].sort((a, b) => a[0].localeCompare(b[0]))) {
   const c = courseMap.get(code)
   const isLab = c.name.includes('مختبر')
-  const capacity = isLab ? 25 : 50
+  const capacity = MAX_GROUP[isLab ? 'LAB' : 'LECTURE_HALL']
   const groups = []
   for (let i = 0; i < uids.length; i += capacity) groups.push(uids.slice(i, i + capacity))
   groups.forEach((group, gi) => {
     const first = students.find((s) => s.universityId === group[0])
     const pool = instructors.filter((i) => i.majorCode === first.majorCode)
-    const roomsOfType = rooms.filter((r) => r.type === (isLab ? 'LAB' : 'LECTURE_HALL'))
+    const roomsOfType = roomsFor(code, isLab, group.length)
     const days = daysFor2(c), len = lengthFor(c)
     let done = false
     for (let startMin = 8 * 60; startMin + len <= 17 * 60 && !done; startMin += 60) {

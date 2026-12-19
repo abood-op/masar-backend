@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/instructor/office-hours"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "periods": [
+        {
+          "dayOfWeek": 0,
+          "start": "08:30",
+          "end": "09:30"
+        }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('الحالة 400', () => pm.response.to.have.status(400));
+      pm.test('الرسالة فيها: تعارض', () => pm.expect(pm.response.json().message).to.include('تعارض'));
+    language: text/javascript
+order: 6000

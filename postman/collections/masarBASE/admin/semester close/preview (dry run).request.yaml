@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/semester/close?dryRun=true"
+method: POST
+queryParams:
+  dryRun: "true"
+order: 1000

@@ -1,0 +1,9 @@
+$kind: collection
+description: ""
+variables:
+  baseUrl: localhost:4000
+  sectionId: ""
+  newSectionId: ""
+  semesterId: ""
+  announcementId: ""
+  instructorSectionId: ""

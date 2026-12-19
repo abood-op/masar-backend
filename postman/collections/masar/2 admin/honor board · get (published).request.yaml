@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/honor-board"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('الحالة 200', () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      pm.test('منشورة', () => pm.expect(data.status).to.equal('PUBLISHED'));
+      pm.test('كل الطلاب مستوفين الشروط', () => pm.expect(data.entries.every((e) => e.semesterGpa >= 84 && e.semesterHours >= 15)).to.be.true);
+      pm.collectionVariables.set('honorTotal', data.total);
+    language: text/javascript
+order: 14000

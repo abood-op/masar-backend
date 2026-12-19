@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/student/schedule/draft/items"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "sectionId": {{sectionId}}
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('الحالة 400', () => pm.response.to.have.status(400));
+      pm.test('الرسالة فيها: موجودة', () => pm.expect(pm.response.json().message).to.include('موجودة'));
+    language: text/javascript
+order: 14000

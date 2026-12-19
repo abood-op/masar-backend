@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/honor-board/generate"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('الحالة 400', () => pm.response.to.have.status(400));
+      pm.test('الرسالة فيها: منشورة', () => pm.expect(pm.response.json().message).to.include('منشورة'));
+    language: text/javascript
+order: 15000

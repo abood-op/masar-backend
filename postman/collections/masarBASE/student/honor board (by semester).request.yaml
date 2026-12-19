@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/student/honor-board?semesterId={{semesterId}}"
+method: GET
+queryParams:
+  semesterId: "{{semesterId}}"
+order: 7000

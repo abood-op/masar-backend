@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "universityId": "admin",
+      "password": "Masar@123"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('الحالة 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 1000

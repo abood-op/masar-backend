@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/instructor/sections/{{instructorSectionId}}/students"
+method: GET
+order: 2000

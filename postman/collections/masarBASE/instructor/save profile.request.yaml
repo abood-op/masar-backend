@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/instructor/profile"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "isAvailable": true,
+      "acceptsExtraLoad": false,
+      "courseIds": []
+    }
+order: 6000

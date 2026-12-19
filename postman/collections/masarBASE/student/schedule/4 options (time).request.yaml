@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/student/schedule/options?replace={{sectionId}}&mode=time"
+method: GET
+queryParams:
+  replace: "{{sectionId}}"
+  mode: time
+scripts:
+  - type: afterResponse
+    code: |-
+      const data = pm.response.json();
+      const value = data.options && data.options[0] && data.options[0].sectionId;
+      if (value !== undefined && value !== null) pm.collectionVariables.set('newSectionId', value);
+    language: text/javascript
+order: 4000

@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/exams/unpublish"
+method: PATCH
+order: 3000

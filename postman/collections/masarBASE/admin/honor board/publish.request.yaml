@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/honor-board/publish"
+method: PATCH
+order: 3000

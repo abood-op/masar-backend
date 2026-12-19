@@ -1,0 +1,16 @@
+# Use this workspace to collaborate
+workspace:
+  id: f039b869-5097-4acd-8427-3d2d3979fbdd
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../postman/collections/masarBASE: d7a96945-5bac-40f6-bf8a-490825a380bb
+    ../postman/collections/masar: c57cc261-ef46-42f2-8e17-c3d7e5d207a2
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

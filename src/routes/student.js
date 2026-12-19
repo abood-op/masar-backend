@@ -23,8 +23,8 @@ router.get('/homepage', getHomePage);
 router.get('/announcements', getAnnouncements);
 router.get('/study-plan', getStudyPlanProgress);
 router.get('/honor-board', getHonorBoard)
-router.get('/schedule', getStudentSchedule);
 
+router.get('/schedule', getStudentSchedule);
 router.get('/schedule/options', getScheduleOptions);
 router.post('/schedule/draft/items', addDraftItem);
 router.patch('/schedule/draft/items/:sectionId', replaceDraftItem);

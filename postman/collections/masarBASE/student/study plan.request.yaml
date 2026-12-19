@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/student/study-plan"
+method: GET
+order: 3000

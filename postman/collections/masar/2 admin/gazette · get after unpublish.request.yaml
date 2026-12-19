@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/gazette"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('الحالة 200', () => pm.response.to.have.status(200));
+      pm.test('صارت مسودة', () => pm.expect(pm.response.json().status).to.equal('DRAFT'));
+    language: text/javascript
+order: 4000

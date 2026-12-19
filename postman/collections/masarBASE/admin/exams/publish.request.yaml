@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/exams/publish"
+method: PATCH
+order: 2000

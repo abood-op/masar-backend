@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/student/schedule"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('الحالة 200', () => pm.response.to.have.status(200));
+      const data = pm.response.json();
+      pm.test('فيه الجدول الحالي', () => pm.expect(data.current.courses).to.be.an('array'));
+      pm.test('فيه فصل مستهدف', () => pm.expect(data.target).to.not.equal(null));
+      pm.test('الاعتماد ممنوع قبل كبسة الإنهاء', () => pm.expect(data.target.canConfirm).to.be.false);
+    language: text/javascript
+order: 11000

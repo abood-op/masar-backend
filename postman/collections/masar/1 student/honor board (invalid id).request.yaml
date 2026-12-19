@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/student/honor-board?semesterId=abc"
+method: GET
+queryParams:
+  semesterId: abc
+scripts:
+  - type: afterResponse
+    code: pm.test('الحالة 400', () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 10000

@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/student/schedule/draft/items/{{sectionId}}"
+method: DELETE
+order: 7000

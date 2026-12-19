@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/gazette/publish"
+method: PATCH
+order: 2000

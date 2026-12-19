@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/gazette/publish"
+method: PATCH
+scripts:
+  - type: afterResponse
+    code: pm.test('الحالة 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 5000

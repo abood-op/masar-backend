@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/student/schedule/options?replace={{sectionId}}&mode=x"
+method: GET
+queryParams:
+  replace: "{{sectionId}}"
+  mode: x
+scripts:
+  - type: afterResponse
+    code: pm.test('الحالة 400', () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 17000

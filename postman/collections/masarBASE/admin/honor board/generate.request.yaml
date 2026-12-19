@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/honor-board/generate"
+method: POST
+order: 2000

@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/student/schedule/draft/items/{{sectionId}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "newSectionId": {{newSectionId}}
+    }
+order: 6000

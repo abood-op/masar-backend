@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/instructor/office-hours"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "periods": [
+        {
+          "dayOfWeek": 0,
+          "start": "13:00",
+          "end": "14:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "11:00",
+          "end": "12:00"
+        }
+      ]
+    }
+order: 4000

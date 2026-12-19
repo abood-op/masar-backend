@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/announcements"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "ورشة تجريبية",
+      "body": "تفاصيل الإعلان",
+      "location": "قاعة 101",
+      "link": "https://example.com",
+      "linkLabel": "التسجيل",
+      "isPinned": false
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('الحالة 201', () => pm.response.to.have.status(201));
+      const data = pm.response.json();
+      pm.test('رجّع id', () => pm.expect(data.id).to.be.a('number'));
+      pm.collectionVariables.set('announcementId', data.id);
+    language: text/javascript
+order: 7000

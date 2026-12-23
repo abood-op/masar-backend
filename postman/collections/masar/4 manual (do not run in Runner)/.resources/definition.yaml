@@ -1,3 +1,0 @@
-$kind: collection
-description: "بيغيّر الداتا بيس فعلياً. بعدها: npx prisma db seed ثم node prisma/generate-grades.js"
-order: 4000

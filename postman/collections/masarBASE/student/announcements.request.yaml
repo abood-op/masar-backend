@@ -1,4 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/student/announcements"
-method: GET
-order: 5000

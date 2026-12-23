@@ -1,4 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/admin/gazette/unpublish"
-method: PATCH
-order: 3000

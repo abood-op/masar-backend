@@ -1,8 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/student/schedule/confirm"
-method: POST
-scripts:
-  - type: afterResponse
-    code: pm.test('الحالة 400', () => pm.response.to.have.status(400));
-    language: text/javascript
-order: 21000

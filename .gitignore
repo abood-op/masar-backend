@@ -15,3 +15,7 @@ node_modules
 .agents/
 .claude/
 skills-lock.json
+
+# ملفات بوستمان (ما بترتفع)
+postman/
+.postman/

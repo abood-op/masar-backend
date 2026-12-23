@@ -257,19 +257,26 @@ export const getStudentSchedule = asyncHandler(async (req, res) => {
             },
         });
 
-        const items = draft
-            ? draft.items.map(({ section }) => ({
+        const draftSections = draft ? draft.items.map((i) => i.section) : [];
+        const items = draftSections.map((section) => {
+            // تعارض جوا المسودة: ممكن يصير إذا الأدمن عدّل وقت شعبة بعد ما الطالب حطها
+            const clash = draftSections.find((o) => o.id !== section.id && overlaps(o, section));
+            return {
                 ...baseRow(section),
                 doctor: section.instructor ? { name: section.instructor.name } : null,
-            }))
-            : [];
+                conflictWith: clash ? clash.course.code : null,
+            };
+        });
+        const firstClash = items.find((i) => i.conflictWith);
 
         // هل الاعتماد مسموح؟
         const isCurrent = targetSemester.id === current.id;
         const pending = myEnrollments.some((e) => e.status === 'REGISTERED' && e.semesterId !== targetSemester.id);
 
+        // التعارض أول سبب، لأنه الشي الوحيد اللي الطالب بيقدر يصلحه هسه
         let confirmBlockedReason = null;
-        if (!isCurrent) confirmBlockedReason = 'الاعتماد متاح بعد بدء الفصل وصدور علامات الفصل الحالي';
+        if (firstClash) confirmBlockedReason = `في تعارض بين ${firstClash.code} و ${firstClash.conflictWith}، عدّل جدولك`;
+        else if (!isCurrent) confirmBlockedReason = 'الاعتماد متاح بعد بدء الفصل وصدور علامات الفصل الحالي';
         else if (pending) confirmBlockedReason = 'لا يمكن الاعتماد قبل صدور علامات الفصل السابق';
         else if (items.length === 0) confirmBlockedReason = 'أنشئ جدولاً مقترحاً أولاً';
 

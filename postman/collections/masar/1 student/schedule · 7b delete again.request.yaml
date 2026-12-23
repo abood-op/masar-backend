@@ -1,8 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/student/schedule/draft/items/{{sectionId}}"
-method: DELETE
-scripts:
-  - type: afterResponse
-    code: pm.test('الحالة 404', () => pm.response.to.have.status(404));
-    language: text/javascript
-order: 20000

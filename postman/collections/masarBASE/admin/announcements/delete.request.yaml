@@ -1,4 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/admin/announcements/{{announcementId}}"
-method: DELETE
-order: 4000

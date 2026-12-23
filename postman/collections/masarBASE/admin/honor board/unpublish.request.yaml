@@ -1,4 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/admin/honor-board/unpublish"
-method: PATCH
-order: 4000

@@ -1,4 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/admin/semester/close"
-method: POST
-order: 2000

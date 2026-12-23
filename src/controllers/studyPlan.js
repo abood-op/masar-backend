@@ -6,7 +6,10 @@ export const getStudyPlanProgress = asyncHandler(async (req, res) => {
     const userId = req.user.userId;
     const [student, enrollments] = await Promise.all([prisma.student.findUnique({
         where: { userId: userId },
-        select: { completedHours: true }
+        select: {
+            completedHours: true,
+            major: { select: { name: true } },
+        }
     }),
     prisma.enrollment.findMany({
         where: { studentId: userId },
@@ -27,7 +30,11 @@ export const getStudyPlanProgress = asyncHandler(async (req, res) => {
         };
     }
 
-    res.json({ completedHours: student.completedHours, courses });
+    res.json({
+        major: student.major.name,
+        completedHours: student.completedHours,
+        courses,
+    });
 
 
 });

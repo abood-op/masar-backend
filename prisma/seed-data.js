@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { slotsForCourse } from '../src/utils/timeSlots.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -269,8 +270,7 @@ for (const e of curEnr) {
   byCourse.get(e.courseCode).push(e.studentUid)
 }
 
-const daysFor = (c) => (c.creditHours >= 3 ? [0, 2, 4] : c.creditHours === 2 ? [1, 3] : [pick([0, 1, 2, 3, 4])])
-const lengthFor = (c) => (c.creditHours === 1 ? 110 : 50) // دقائق
+// الأوقات من src/utils/timeSlots.js (نفس الأوقات اللي بيختار منها الأدمن)
 const occupied = { room: new Map(), instr: new Map() } // key -> [{days,start,end}]
 const clash = (list, days, s, e) =>
   (list || []).some((o) => o.days.some((d) => days.includes(d)) && s < o.end && o.start < e)
@@ -291,16 +291,16 @@ for (const [code, uids] of byCourse) {
     const first = students.find((s) => s.universityId === group[0])
     const pool = instructors.filter((i) => i.majorCode === first.majorCode)
     const roomsOfType = roomsFor(code, isLab, group.length)
-    const days = daysFor(c), len = lengthFor(c)
     let done = false
-    for (let startMin = 8 * 60; startMin + len <= 17 * 60 && !done; startMin += 60) {
+    for (const { days, start, end } of slotsForCourse(c)) {
+      if (done) break
       for (const inst of [...pool, ...instructors.filter((i) => !pool.includes(i))].sort((a, b) => (instrLoad.get(a.universityId) || 0) - (instrLoad.get(b.universityId) || 0))) {
-        const r = roomsOfType.find((rm) => !clash(occupied.room.get(rm.name), days, startMin, startMin + len))
-        if (!r || clash(occupied.instr.get(inst.universityId), days, startMin, startMin + len)) continue
-        reserve(occupied.room, r.name, days, startMin, startMin + len)
-        reserve(occupied.instr, inst.universityId, days, startMin, startMin + len)
+        const r = roomsOfType.find((rm) => !clash(occupied.room.get(rm.name), days, start, end))
+        if (!r || clash(occupied.instr.get(inst.universityId), days, start, end)) continue
+        reserve(occupied.room, r.name, days, start, end)
+        reserve(occupied.instr, inst.universityId, days, start, end)
         instrLoad.set(inst.universityId, (instrLoad.get(inst.universityId) || 0) + c.creditHours)
-        sections.push({ courseCode: code, number: gi + 1, instructorUid: inst.universityId, roomName: r.name, days, start: startMin, end: startMin + len, studentUids: group })
+        sections.push({ courseCode: code, number: gi + 1, instructorUid: inst.universityId, roomName: r.name, days, start, end, studentUids: group })
         done = true
         break
       }
@@ -404,11 +404,9 @@ export const planData = plans.map((p) => ({
 
 // =====================================================================
 // الفصول المستقبلية + جريدة الفصل التالي (منشورة) لتجريب اقتراح الجدول
-// ملاحظة: هذا القسم بآخر الملف ويستخدم مولّد أرقام مستقل (rnd2)،
+// ملاحظة: هذا القسم بآخر الملف وما بيستخدم المولّد العشوائي،
 // فبيانات الطلاب والجريدة الحالية فوق ما بتتغير أبداً.
 // =====================================================================
-const rnd2 = mulberry32(777)
-const pick2 = (arr) => arr[Math.floor(rnd2() * arr.length)]
 
 // سلسلة الفصول: أول ← ثاني ← صيفي ← أول (السنة الجاية). الصيفي يتبع سنة الثاني قبله.
 // الترتيب هنا = ترتيب الإدخال بالداتا بيس = ترتيب الـ id (زمني)
@@ -467,7 +465,6 @@ for (const st of students) {
 }
 
 // جدولة شعب الفصل التالي (نفس منطق الجريدة الحالية، بدون تعارض قاعات/مدرسين)
-const daysFor2 = (c) => (c.creditHours >= 3 ? [0, 2, 4] : c.creditHours === 2 ? [1, 3] : [pick2([0, 1, 2, 3, 4])])
 const occupied2 = { room: new Map(), instr: new Map() }
 const instrLoad2 = new Map()
 export const nextSections = [] // { courseCode, number, instructorUid, roomName, days, start, end }
@@ -481,19 +478,19 @@ for (const [code, uids] of [...nextDemand].sort((a, b) => a[0].localeCompare(b[0
     const first = students.find((s) => s.universityId === group[0])
     const pool = instructors.filter((i) => i.majorCode === first.majorCode)
     const roomsOfType = roomsFor(code, isLab, group.length)
-    const days = daysFor2(c), len = lengthFor(c)
     let done = false
-    for (let startMin = 8 * 60; startMin + len <= 17 * 60 && !done; startMin += 60) {
+    for (const { days, start, end } of slotsForCourse(c)) {
+      if (done) break
       const candidates = [...pool, ...instructors.filter((i) => !pool.includes(i))].sort(
         (a, b) => (instrLoad2.get(a.universityId) || 0) - (instrLoad2.get(b.universityId) || 0),
       )
       for (const inst of candidates) {
-        const r = roomsOfType.find((rm) => !clash(occupied2.room.get(rm.name), days, startMin, startMin + len))
-        if (!r || clash(occupied2.instr.get(inst.universityId), days, startMin, startMin + len)) continue
-        reserve(occupied2.room, r.name, days, startMin, startMin + len)
-        reserve(occupied2.instr, inst.universityId, days, startMin, startMin + len)
+        const r = roomsOfType.find((rm) => !clash(occupied2.room.get(rm.name), days, start, end))
+        if (!r || clash(occupied2.instr.get(inst.universityId), days, start, end)) continue
+        reserve(occupied2.room, r.name, days, start, end)
+        reserve(occupied2.instr, inst.universityId, days, start, end)
         instrLoad2.set(inst.universityId, (instrLoad2.get(inst.universityId) || 0) + c.creditHours)
-        nextSections.push({ courseCode: code, number: gi + 1, instructorUid: inst.universityId, roomName: r.name, days, start: startMin, end: startMin + len })
+        nextSections.push({ courseCode: code, number: gi + 1, instructorUid: inst.universityId, roomName: r.name, days, start, end })
         done = true
         break
       }

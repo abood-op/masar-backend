@@ -1,8 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/auth/logout"
-method: POST
-scripts:
-  - type: afterResponse
-    code: pm.test('الحالة 200', () => pm.response.to.have.status(200));
-    language: text/javascript
-order: 14000

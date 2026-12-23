@@ -1,7 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/student/schedule/options?replace={{sectionId}}&mode=section"
-method: GET
-queryParams:
-  replace: "{{sectionId}}"
-  mode: section
-order: 5000

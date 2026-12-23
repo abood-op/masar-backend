@@ -5,10 +5,10 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 const dayNames = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
 const TERM_LABELS = { FIRST: 'الفصل الأول', SECOND: 'الفصل الثاني', SUMMER: 'الفصل الصيفي' };
 const toHHMM = (date) => date.toISOString().slice(11, 16);
-const semesterLabel = (s) => `${TERM_LABELS[s.term]} ${s.academicYear}`;
+export const semesterLabel = (s) => `${TERM_LABELS[s.term]} ${s.academicYear}`;
 
 // الفصل اللي بعد الحالي بالسلسلة (أول ← ثاني ← صيفي ← أول): الأدمن بيجهّز جريدته
-const findNextSemester = async () => {
+export const findNextSemester = async () => {
     const semesters = await prisma.semester.findMany({
         orderBy: [{ academicYear: 'asc' }, { term: 'asc' }],
         select: { id: true, academicYear: true, term: true, isCurrent: true },

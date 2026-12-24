@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma.js';
 import { AppError } from '../utils/AppError.js';
+import { isPlacementExam } from '../utils/placement.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 // =====================================================================
@@ -104,6 +105,7 @@ async function loadContext(userId) {
             where: { majorId: student.majorId },
             select: {
                 courseId: true,
+                course: { select: { code: true } },
                 minCompletedHours: true,
                 prerequisites: { select: { prerequisiteId: true, canBeConcurrent: true } },
             },
@@ -135,6 +137,7 @@ async function loadContext(userId) {
 function isEligible(ctx, courseId, base) {
     const planCourse = ctx.planByCourse.get(courseId);
     if (!planCourse) return false;                        // مش من خطته
+    if (isPlacementExam(planCourse.course.code)) return false; // امتحان المستوى مش مادة بتنسجّل
     if (ctx.passed.has(courseId)) return false;           // نجح فيها
     if (ctx.registered.has(courseId)) return false;       // مسجّلها هسه
     if (planCourse.minCompletedHours && ctx.effectiveHours < planCourse.minCompletedHours) return false;

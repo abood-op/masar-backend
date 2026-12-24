@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import { PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { gradesFilePath } from '../src/utils/gradesFile.js'
+import { PLACEMENT_EXAMS } from '../src/utils/placement.js'
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) })
 
 const PASS_MARK = 50
@@ -22,6 +23,7 @@ function mulberry32(a) {
   }
 }
 const rnd = mulberry32(4242)
+const rndPlacement = mulberry32(9898) // مولّد لحاله لامتحانات المستوى (عشان علامات المواد تضل نفسها)
 const normal = (mean, sd) => {
   const u = 1 - rnd(), v = rnd()
   return mean + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
@@ -56,9 +58,26 @@ async function main() {
       lines.push(`${universityId},${r.course.code},${grade},`)
     }
   }
+
+  // امتحانات المستوى: لطلاب أول فصل إلهم (كل تسجيلاتهم بهاد الفصل)
+  const firstTimers = await prisma.student.findMany({
+    where: { enrollments: { some: { semesterId: semester.id }, every: { semesterId: semester.id } } },
+    select: { user: { select: { universityId: true } } },
+    orderBy: { userId: 'asc' },
+  })
+  let placementFailed = 0
+  for (const st of firstTimers) {
+    for (const exam of Object.keys(PLACEMENT_EXAMS)) {
+      const result = rndPlacement() < 0.75 ? 'P' : 'F'
+      if (result === 'F') placementFailed++
+      lines.push(`${st.user.universityId},${exam},,${result}`)
+    }
+  }
+
   const file = gradesFilePath(semester)
   fs.writeFileSync(file, '﻿' + lines.join('\n') + '\n', 'utf8') // BOM عشان Excel يقرأه صح
   console.log(`✅ ${rows.length} صف علامات للفصل ${semester.academicYear} ${semester.term} (منها ${failed} رسوب)`)
+  console.log(`✅ ${firstTimers.length * 3} نتيجة امتحان مستوى لـ ${firstTimers.length} طالب بأول فصل (منها ${placementFailed} رسوب)`)
   console.log(`   الملف: ${file}`)
 }
 

@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { slotsForCourse } from '../src/utils/timeSlots.js'
+import { PLACEMENT_EXAMS } from '../src/utils/placement.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -153,10 +154,12 @@ const students = []
 const enrollments = [] // { studentUid, courseCode, semIdx, status, grade }
 const STUDENTS_PER_MAJOR_YEAR = 3
 const ENTRY_YEARS = [2022, 2023, 2024, 2025]
+const NEW_ENTRY_YEAR = 2026 // دفعة جديدة بأول فصل إلها (الفصل الحالي)
 
-plans.forEach((plan, mi) => {
+// بنولّد الدفعة الجديدة بلفة لحالها بعد القديمة، عشان أرقام المولّد العشوائي للدفعات القديمة تضل نفسها
+const generateCohorts = (years) => plans.forEach((plan, mi) => {
   const byCode = new Map(plan.courses.map((c) => [c.code, c]))
-  for (const entryYear of ENTRY_YEARS) {
+  for (const entryYear of years) {
     for (let n = 0; n < STUDENTS_PER_MAJOR_YEAR; n++) {
       const ability = Math.min(88, Math.max(55, normal(74, 9)))
       const st = {
@@ -226,6 +229,28 @@ plans.forEach((plan, mi) => {
     }
   }
 })
+generateCohorts(ENTRY_YEARS)
+generateCohorts([NEW_ENTRY_YEAR])
+
+// ---------- امتحانات المستوى والمواد الاستدراكية ----------
+// القاعدة: امتحان المستوى بأول فصل للطالب، والنجاح فيه بيسقط المادة الاستدراكية (بتنحسب ناجح بنفس الفصل).
+// الدفعات القديمة: كلهم ناجحين بالامتحانات (عشان باقي تاريخهم يضل منطقي: اللغة العربية 101 مثلاً بالفصل الثاني).
+// الدفعة الجديدة (أول فصل إلها هو الحالي): ما إلها شي هون، نتائجها بتيجي بملف العلامات وقت إنهاء الفصل.
+// ملاحظة: الحلقة فوق بتختار هالمواد زي أي مادة صفر ساعات، وهون بس بنعدّل تسجيلاتها،
+// فباقي الداتا (العلامات والمعدلات ولوحات الشرف) ما بتتغير.
+{
+  const placementCodes = new Set([...Object.keys(PLACEMENT_EXAMS), ...Object.values(PLACEMENT_EXAMS)])
+  const firstSemOf = new Map(students.map((st) => [st.universityId, semesters.findIndex((s) => s.startYear === st.entryYear && s.term === 'FIRST')]))
+  const kept = []
+  for (const e of enrollments) {
+    if (!placementCodes.has(e.courseCode)) { kept.push(e); continue }
+    const first = firstSemOf.get(e.studentUid)
+    if (e.semIdx !== first || semesters[first].isCurrent) continue // إعادة، أو أول فصل لسا ما خلص
+    kept.push({ ...e, status: 'PASSED', grade: null })
+  }
+  enrollments.length = 0
+  enrollments.push(...kept)
+}
 
 // المعدل التراكمي + الترتيب + المعدل الفصلي
 const semGpa = new Map() // `${uid}|${semIdx}` -> {gpa,hours}
@@ -438,7 +463,13 @@ for (const st of students) {
     if (pc && pc.type in CAP) typeHours[pc.type] = (typeHours[pc.type] || 0) + pc.hours
   }
 
+  // طالب بأول فصل: نتائج امتحانات المستوى لسا ما صدرت، فبنفترض إنه رح ينجح (عشان تنفتح المواد اللي بعدها)،
+  // وبنطلب كمان شعب للاستدراكي للي رح يرسب
+  const firstTimer = mine.length > 0 && mine.every((e) => e.semIdx === CUR)
+  if (firstTimer) for (const r of Object.values(PLACEMENT_EXAMS)) { attempted.add(r); passedOrCurrent.add(r) }
+
   const eligible = plan.courses
+    .filter((c) => !(c.code in PLACEMENT_EXAMS)) // امتحان المستوى مش مادة بتنسجّل
     .filter((c) => !passedOrCurrent.has(c.code))
     .filter((c) => !(c.minHours && done < c.minHours))
     .sort((a, b) => level(a.code) - level(b.code) || a.code.localeCompare(b.code))
@@ -458,6 +489,7 @@ for (const st of students) {
       if (c.type in CAP) typeHours[c.type] = (typeHours[c.type] || 0) + c.hours
     }
   }
+  if (firstTimer) chosen.push(...Object.values(PLACEMENT_EXAMS).filter((r) => plan.courses.some((c) => c.code === r)))
   for (const code of chosen) {
     if (!nextDemand.has(code)) nextDemand.set(code, [])
     nextDemand.get(code).push(st.universityId)

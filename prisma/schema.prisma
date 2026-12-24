@@ -225,6 +225,7 @@ model Semester {
   academicYear String       @map("academic_year") // مثال: 2026/2027
   term         SemesterTerm
   isCurrent    Boolean      @default(false) @map("is_current")
+  closedAt     DateTime?    @map("closed_at") // وقت إنهاء الفصل (فاضي للحالي والمستقبلية)
 
   sections           Section[]
   enrollments        Enrollment[]

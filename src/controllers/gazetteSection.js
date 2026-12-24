@@ -3,6 +3,7 @@ import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { findNextSemester, semesterLabel } from './section.js';
 import { slotsForCourse, isLabCourse, minutesOf, toHHMM, timeOf, daysLabel } from '../utils/timeSlots.js';
+import { isPlacementExam } from '../utils/placement.js';
 
 // =====================================================================
 // إضافة وتعديل شعب جريدة الفصل الجاي (الأدمن)
@@ -14,6 +15,8 @@ import { slotsForCourse, isLabCourse, minutesOf, toHHMM, timeOf, daysLabel } fro
 // 4) GET   /admin/gazette/sections/:sectionId           ← بيانات الشعبة الحالية
 // 5) GET   /admin/gazette/sections/:sectionId/times     ← الأوقات (الشعبة مستثناة من الفحص)
 // 6) PATCH /admin/gazette/sections/:sectionId           ← حفظ التعديل
+// حذف:
+// 7) DELETE /admin/gazette/sections/:sectionId          ← حذف الشعبة
 // =====================================================================
 
 const ROOM_TYPE_LABELS = { LECTURE_HALL: 'قاعة', LAB: 'مختبر' };
@@ -24,8 +27,9 @@ const parseId = (value, name) => {
     return id;
 };
 
-// دكتور متاح بالفصل: ما عنده إعداد isAvailable = false (اللي ما إله إعداد بنعتبره متاح)
+// دكتور متاح بالفصل: حسابه فعّال، وما عنده إعداد isAvailable = false (اللي ما إله إعداد بنعتبره متاح)
 const availableInstructorWhere = (semesterId) => ({
+    user: { isActive: true },
     NOT: { semesterSettings: { some: { semesterId, isAvailable: false } } },
 });
 
@@ -52,6 +56,7 @@ async function loadSelection(semesterId, courseId, instructorId, roomId) {
     ]);
 
     if (!course) throw new AppError('المادة غير موجودة', 404);
+    if (isPlacementExam(course.code)) throw new AppError('امتحانات المستوى ما إلها شعب', 400);
     return { course, ...rest };
 }
 
@@ -69,6 +74,7 @@ async function loadGazetteSection(semesterId, sectionId) {
             course: { select: { id: true, code: true, name: true, creditHours: true } },
             instructor: { select: { userId: true, name: true } },
             room: { select: { id: true, name: true } },
+            _count: { select: { draftItems: true } }, // كم طالب حاطها بمسودته
         },
     });
 
@@ -218,7 +224,8 @@ export const getSectionFormData = asyncHandler(async (req, res) => {
 
     res.json({
         semester: { id: semester.id, label: semesterLabel(semester) },
-        courses: courses.map((c) => {
+        // امتحانات المستوى مش مواد بتنسجّل، فما بتطلع بالقائمة
+        courses: courses.filter((c) => !isPlacementExam(c.code)).map((c) => {
             const n = byCourse.get(c.id);
             return {
                 courseId: c.id,
@@ -347,6 +354,7 @@ export const getGazetteSection = asyncHandler(async (req, res) => {
             daysLabel: daysLabel(s.days),
             start: toHHMM(minutesOf(s.startTime)),
             end: toHHMM(minutesOf(s.endTime)),
+            inDrafts: s._count.draftItems,
         },
     });
 });
@@ -414,5 +422,29 @@ export const updateGazetteSection = asyncHandler(async (req, res) => {
     res.json({
         message: `تم تعديل ${s.course.code} ${s.course.name} شعبة ${updated.number}`,
         section: sectionRow(updated, s.course, instructor, room, slot),
+    });
+});
+
+// =====================================================================
+// حذف
+// =====================================================================
+
+// ---------------------------------------------------------------------
+// 7) DELETE /admin/gazette/sections/:sectionId
+// الشعبة بتنشال من مسودات الطلاب لحالها (onDelete: Cascade بالسكيما)
+// ---------------------------------------------------------------------
+export const deleteGazetteSection = asyncHandler(async (req, res) => {
+    const sectionId = parseId(req.params.sectionId, 'sectionId');
+
+    const semester = await findNextSemester();
+    const s = await loadGazetteSection(semester.id, sectionId);
+
+    // deleteMany بدل delete: لو أدمن ثاني حذفها بنفس اللحظة، بيرجع count = 0 بدل خطأ 500
+    const { count } = await prisma.section.deleteMany({ where: { id: sectionId, semesterId: semester.id } });
+    if (count === 0) throw new AppError('الشعبة غير موجودة بجريدة الفصل الجاي', 404);
+
+    res.json({
+        message: `تم حذف ${s.course.code} ${s.course.name} شعبة ${s.number}`,
+        removedFromDrafts: s._count.draftItems,
     });
 });

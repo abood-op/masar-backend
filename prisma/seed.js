@@ -7,6 +7,12 @@ import * as D from './seed-data.js'
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) })
 const time = (min) => new Date(Date.UTC(1970, 0, 1, Math.floor(min / 60), min % 60))
 
+// تاريخ إنهاء تقريبي للفصول الماضية: الأول بأواخر كانون الثاني، الثاني بحزيران، الصيفي بأيلول
+// (كلهم بالسنة الثانية من السنة الدراسية: الأول 2025/2026 بيسكّر 2026-01-24)
+const CLOSE_DATES = { FIRST: '01-24', SECOND: '06-18', SUMMER: '09-10' }
+const closedAtOf = (academicYear, term) =>
+  new Date(`${Number(academicYear.slice(0, 4)) + 1}-${CLOSE_DATES[term]}T10:00:00Z`)
+
 async function main() {
   console.log('🧹 تفريغ الجداول...')
   // الترتيب مهم بسبب العلاقات؛ TRUNCATE ... CASCADE يضمن نظافة كاملة ويصفّر العدّادات
@@ -47,7 +53,13 @@ async function main() {
   // --- الفصول والقاعات ---
   await prisma.semester.createMany({
     // الفصول الماضية + الحالي + المستقبلية (بترتيب السلسلة، فالـ id زمني)
-    data: [...D.semesters, ...D.futureSemesters].map(({ academicYear, term, isCurrent }) => ({ academicYear, term, isCurrent })),
+    data: [...D.semesters, ...D.futureSemesters].map(({ academicYear, term, isCurrent }) => ({
+      academicYear, term, isCurrent,
+      // الفصول الماضية بس إلها تاريخ إنهاء (الحالي والمستقبلية فاضيين)
+      closedAt: D.semesters.some((s) => s.academicYear === academicYear && s.term === term) && !isCurrent
+        ? closedAtOf(academicYear, term)
+        : null,
+    })),
   })
   const sems = await prisma.semester.findMany({ orderBy: { id: 'asc' } }) // نفس ترتيب الإدخال
   const curIdx = D.semesters.length - 1 // فهرس الفصل الحالي (الفصول المستقبلية بعده)

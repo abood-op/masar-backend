@@ -9,9 +9,11 @@ import {
     getGazetteSection,
     getGazetteSectionTimes,
     updateGazetteSection,
+    deleteGazetteSection,
 } from '../controllers/gazetteSection.js';
 import { getAnnouncements, createAnnouncements, deleteAnnouncements, editAnnouncements } from '../controllers/announcements.js';
 import { closeCurrentSemester } from '../controllers/semesterClose.js';
+import { getControlCenter, updateInstructorStatus } from '../controllers/adminControlCenter.js';
 import {
     getAdminHonorBoard,
     generateHonorBoard,
@@ -42,12 +44,18 @@ router.post('/gazette/sections', createSection);
 router.get('/gazette/sections/:sectionId', getGazetteSection);
 router.get('/gazette/sections/:sectionId/times', getGazetteSectionTimes);
 router.patch('/gazette/sections/:sectionId', updateGazetteSection);
+router.delete('/gazette/sections/:sectionId', deleteGazetteSection);
 
 router.get('/announcements', getAnnouncements);
 router.post('/announcements', createAnnouncements);
 router.patch('/announcements/:id', editAnnouncements);
 router.delete('/announcements/:id', deleteAnnouncements);
+
+// مركز التحكم: كل الصفحة، تفعيل وتعطيل الدكاترة، وإنهاء الفصل
+router.get('/control-center', getControlCenter);
+router.patch('/instructors/:id/status', updateInstructorStatus);
 router.post('/semester/close', closeCurrentSemester);
+
 router.get('/honor-board', getAdminHonorBoard);
 router.post('/honor-board/generate', generateHonorBoard);
 router.patch('/honor-board/publish', publishHonorBoard);

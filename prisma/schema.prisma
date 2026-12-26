@@ -71,6 +71,43 @@ enum DraftStatus {
   CONFIRMED
 }
 
+// نوع المادة (بيحدد كيف الـ AI بيجدولها)
+enum CourseKind {
+  LECTURE // محاضرة
+  LAB // مختبر
+  FIELD_TRAINING // تدريب ميداني
+  GRADUATION_PROJECT // مشروع تخرج
+}
+
+// وين المادة بتنعطى
+enum CourseRoomType {
+  CLASSROOM // قاعة
+  LAB // مختبر حاسوب
+  BOTH // قاعة أو مختبر
+  ONLINE // أونلاين: إلها وقت بس بدون قاعة
+  NO_ROOM // بدون قاعة ولا وقت (مشاريع وتدريب)
+}
+
+// الكلية اللي بتدرّس المادة لطلابنا (مواد برا الكلية)
+enum OutsideDepartment {
+  LANGUAGES // اللغات
+  SCIENCE // العلوم
+  ENGINEERING // الهندسة
+}
+
+// أي مولّد AI
+enum OptimizerKind {
+  COLLEGE // جريدة الكلية
+  EXAM // جدول الامتحانات
+  STUDENT // جدول الطالب
+}
+
+enum AiRunStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
 // ============================================================
 // USERS
 // ============================================================
@@ -87,15 +124,19 @@ model User {
   instructor    Instructor?
   admin         Admin?
   announcements Announcement[]
+  aiRuns        AiRun[]
 
   @@map("users")
 }
 
 model Major {
-  id            Int    @id @default(autoincrement())
-  code          String @unique
-  name          String @unique
-  requiredHours Int    @map("required_hours")
+  id                        Int    @id @default(autoincrement())
+  code                      String @unique
+  name                      String @unique
+  requiredHours             Int    @map("required_hours")
+  planYear                  Int    @default(2026) @map("plan_year") // سنة الخطة
+  majorElectiveCredits      Int    @default(9) @map("major_elective_credits") // ساعات اختياري التخصص المطلوبة
+  universityElectiveCredits Int    @default(9) @map("university_elective_credits") // ساعات اختياري الجامعة المطلوبة
 
   students    Student[]
   instructors Instructor[]
@@ -174,16 +215,21 @@ model Admin {
 // ACADEMIC
 // ============================================================
 model Course {
-  id          Int       @id @default(autoincrement())
-  code        String    @unique
-  name        String
-  creditHours Int       @map("credit_hours") // 0 مسموح (مواد المستوى/التسوية)
-  gradeType   GradeType @default(NUMERIC) @map("grade_type")
+  id                 Int                @id @default(autoincrement())
+  code               String             @unique
+  name               String
+  creditHours        Int                @map("credit_hours") // 0 مسموح (مواد المستوى/التسوية)
+  gradeType          GradeType          @default(NUMERIC) @map("grade_type")
+  kind               CourseKind         @default(LECTURE)
+  scheduledByCollege Boolean            @default(false) @map("scheduled_by_college") // الكلية بتحطها بجريدتها (الـ AI بيجدولها)
+  roomType           CourseRoomType?    @map("room_type") // لمواد الكلية بس
+  outsideDepartment  OutsideDepartment? @map("outside_department") // لمواد الكليات الثانية بس
 
   enrollments Enrollment[]                 @relation("CourseEnrollments")
   sections    Section[]
   preferences InstructorCoursePreference[]
   inPlans     StudyPlanCourse[]
+  offerings   CourseOffering[]
 
   @@map("courses")
 }
@@ -235,16 +281,19 @@ model Semester {
   instructorSettings InstructorSemesterSetting[]
   coursePreferences  InstructorCoursePreference[]
   officeHours        InstructorOfficeHour[]
+  courseOfferings    CourseOffering[]
+  aiRuns             AiRun[]
 
   @@unique([academicYear, term])
   @@map("semesters")
 }
 
 model Room {
-  id       Int      @id @default(autoincrement())
-  name     String   @unique
-  capacity Int
-  type     RoomType
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  capacity   Int
+  type       RoomType
+  isExternal Boolean  @default(false) @map("is_external") // قاعة برا الكلية (ما بتنبعت للـ AI)
 
   sections  Section[]
   examRooms ExamRoom[]
@@ -292,16 +341,17 @@ model Section {
   courseId     Int           @map("course_id")
   number       Int
   instructorId Int?          @map("instructor_id")
-  roomId       Int           @map("room_id")
-  days         Int[] // 0 = الأحد ... 6 = السبت
-  startTime    DateTime      @map("start_time") @db.Time(0)
-  endTime      DateTime      @map("end_time") @db.Time(0)
+  roomId       Int?          @map("room_id") // فاضي: أونلاين أو مشروع/تدريب
+  days         Int[] // 0 = الأحد ... 6 = السبت (فاضية = بدون وقت)
+  startTime    DateTime?     @map("start_time") @db.Time(0) // فاضي: مشروع/تدريب
+  endTime      DateTime?     @map("end_time") @db.Time(0)
+  maxStudents  Int?          @map("max_students") // الحد الأقصى للطلبة (من الـ AI)
   status       PublishStatus @default(DRAFT)
 
   semester    Semester            @relation(fields: [semesterId], references: [id], onDelete: Cascade)
   course      Course              @relation(fields: [courseId], references: [id])
   instructor  Instructor?         @relation(fields: [instructorId], references: [userId], onDelete: SetNull)
-  room        Room                @relation(fields: [roomId], references: [id])
+  room        Room?               @relation(fields: [roomId], references: [id], onDelete: Restrict)
   enrollments Enrollment[]
   draftItems  ScheduleDraftItem[]
   exams       Exam[]
@@ -311,6 +361,75 @@ model Section {
   @@index([instructorId])
   @@index([roomId])
   @@map("sections")
+}
+
+// ============================================================
+// AI GAZETTE: تفضيلات الأدمن قبل التوليد + سجل التشغيلات
+// ============================================================
+
+// المواد المطروحة لكل فصل (مواد الكلية بس)
+model CourseOffering {
+  id         Int      @id @default(autoincrement())
+  semesterId Int      @map("semester_id")
+  courseId   Int      @map("course_id")
+  offered    Boolean  @default(true)
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  semester Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([semesterId, courseId])
+  @@map("course_offerings")
+}
+
+// قواعد التوليد: صف واحد للكلية (id = 1). القيم الافتراضية = افتراضيات الـ AI
+model CollegeRules {
+  id                        Int      @id @default(1)
+  minimumSectionFillPercent Int      @default(20) @map("minimum_section_fill_percent") // 0..99
+  minimumCourseFillPercent  Int      @default(0) @map("minimum_course_fill_percent") // 0..99
+  extraOnlyAfterBaseFull    Boolean  @default(true) @map("extra_only_after_base_full")
+  extraSharedEvenly         Boolean  @default(true) @map("extra_shared_evenly")
+  studentsMayMissCourses    Boolean  @default(false) @map("students_may_miss_courses")
+  sectionsMayHaveNoTeacher  Boolean  @default(false) @map("sections_may_have_no_teacher")
+  updatedAt                 DateTime @updatedAt @map("updated_at")
+
+  @@map("college_rules")
+}
+
+// الموارد المسموحة لكل مولّد (هلّق صف COLLEGE بس)
+model OptimizerLimit {
+  kind             OptimizerKind @id
+  cores            Int
+  ramMb            Int?          @map("ram_mb") // فاضي = أعلى قيمة (تلقائي، متل Windows)
+  timeLimitSeconds Int           @map("time_limit_seconds")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  @@map("optimizer_limits")
+}
+
+// كل تشغيل للـ AI: حالته، والإعدادات اللي اشتغل فيها، ونتيجته وسجلّه
+model AiRun {
+  id          Int           @id @default(autoincrement())
+  kind        OptimizerKind @default(COLLEGE)
+  semesterId  Int           @map("semester_id")
+  status      AiRunStatus   @default(RUNNING)
+  startedById Int?          @map("started_by_id")
+  startedAt   DateTime      @default(now()) @map("started_at")
+  finishedAt  DateTime?     @map("finished_at")
+  limits      Json // نسخة من الموارد وقت التشغيل
+  rules       Json // نسخة من القواعد وقت التشغيل
+  exitCode    Int?          @map("exit_code")
+  error       String?       @db.Text // سبب الفشل بالعربي
+  summary     Json? // عدد الشعب والدكاترة والمواد اللي ما انطرحت...
+  stdout      String?       @db.Text // آخر جزء بس
+  stderr      String?       @db.Text // آخر جزء بس
+
+  semester  Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  startedBy User?    @relation(fields: [startedById], references: [id], onDelete: SetNull)
+
+  @@index([semesterId, startedAt])
+  @@index([status])
+  @@map("ai_runs")
 }
 
 // ============================================================

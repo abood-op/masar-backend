@@ -17,7 +17,8 @@ async function main() {
   console.log('🧹 تفريغ الجداول...')
   // الترتيب مهم بسبب العلاقات؛ TRUNCATE ... CASCADE يضمن نظافة كاملة ويصفّر العدّادات
   await prisma.$executeRawUnsafe(`
-    TRUNCATE TABLE instructor_office_hours, honor_board_entries, announcements, exam_rooms, exams, schedule_draft_items,
+    TRUNCATE TABLE ai_runs, course_offerings, college_rules, optimizer_limits,
+      instructor_office_hours, honor_board_entries, announcements, exam_rooms, exams, schedule_draft_items,
       schedule_drafts, enrollments, sections, instructor_course_preferences,
       instructor_semester_settings, rooms, semesters, prerequisites, study_plan_courses,
       courses, admins, instructors, students, majors, users RESTART IDENTITY CASCADE`)
@@ -89,15 +90,21 @@ async function main() {
 
   const cur = sems[curIdx]
   const nextSem = sems[curIdx + 1] // الفصل التالي (2026/2027 الثاني)
-  // إعدادات المدرسين للفصل الحالي + المواد اللي بدّهم يدرسوها
+  // إعدادات المدرسين (متاح + بيقبل إضافي) للفصل الحالي والجاي، من teachers.json
   await prisma.instructorSemesterSetting.createMany({
-    data: D.instructors.map((i, k) => ({ instructorId: uid[i.universityId], semesterId: cur.id, isAvailable: true, acceptsExtraLoad: k % 4 === 0 })),
+    data: [cur, nextSem].flatMap((sem) =>
+      D.instructors.map((i) => ({
+        instructorId: uid[i.universityId], semesterId: sem.id, isAvailable: i.isAvailable, acceptsExtraLoad: i.acceptsExtraLoad,
+      })),
+    ),
   })
+  // «المواد اللي بقدر أدرّسها»: الفصل الجاي = قائمة الدكتور (هي اللي بتنبعت للـ AI)
+  // الفصل الحالي = نفس القائمة + أي مادة بيدرّسها فعلاً بجريدة الفصل الحالي (متطلبات الجامعة)
   const prefs = new Map()
-  for (const s of D.sections) {
-    const key = `${s.instructorUid}|${s.courseCode}`
-    prefs.set(key, { instructorId: uid[s.instructorUid], semesterId: cur.id, courseId: courseId[s.courseCode] })
-  }
+  const addPref = (instructorUid, sem, code) =>
+    prefs.set(`${instructorUid}|${sem.id}|${code}`, { instructorId: uid[instructorUid], semesterId: sem.id, courseId: courseId[code] })
+  for (const i of D.instructors) for (const code of i.canTeach) { addPref(i.universityId, cur, code); addPref(i.universityId, nextSem, code) }
+  for (const s of D.sections) addPref(s.instructorUid, cur, s.courseCode)
   await prisma.instructorCoursePreference.createMany({ data: [...prefs.values()] })
 
   // --- جريدة الفصل الحالي (DRAFT: جريدة الفصل التالي هي المنشورة، وبأي لحظة جريدة وحدة بس منشورة) ---
@@ -123,6 +130,14 @@ async function main() {
     })),
   })
   console.log(`📅 ${sems.length} فصل، وجريدة ${nextSem.academicYear} ${nextSem.term}: ${D.nextSections.length} شعبة منشورة`)
+
+  // --- تفضيلات الأدمن لتوليد الجريدة بالـ AI ---
+  await prisma.courseOffering.createMany({
+    data: D.nextOfferings.map((o) => ({ semesterId: nextSem.id, courseId: courseId[o.courseCode], offered: o.offered })),
+  })
+  await prisma.collegeRules.create({ data: { id: 1, ...D.collegeRules } })
+  await prisma.optimizerLimit.create({ data: D.collegeLimits })
+  console.log(`🤖 طرح الفصل الجاي: ${D.nextOfferings.filter((o) => o.offered).length} من ${D.nextOfferings.length} مادة كلية، وقواعد التوليد والموارد`)
 
   // --- الساعات المكتبية (الفصل الحالي + التالي) ---
   await prisma.instructorOfficeHour.createMany({

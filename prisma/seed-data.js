@@ -41,13 +41,50 @@ export const majors = plans.map((p) => ({
   requiredHours: p.major.requiredHours,
 }))
 
+// ---------- بيانات الـ AI (نسخة من massar_data/input بريبو زميلنا) ----------
+// منها: نوع كل مادة ومكانها، المواد المطروحة الفصل الجاي، الدكاترة الحقيقيين، القواعد والموارد
+const readAi = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'ai', f), 'utf8'))
+const AI_COURSES = readAi('courses.json').courses
+const AI_TEACHERS = readAi('teachers.json').teachers
+const AI_RULES = readAi('rules.json').rules
+const AI_LIMITS = readAi('limits.json').limits
+
 // المواد (فريدة بالكود) — نفس المادة بتنحط مرة وحدة حتى لو بأكثر من خطة
 const courseMap = new Map()
 for (const p of plans)
   for (const c of p.courses)
     if (!courseMap.has(c.code))
       courseMap.set(c.code, { code: c.code, name: c.name, creditHours: c.hours, gradeType: c.gradeType })
-export const courses = [...courseMap.values()]
+
+// 11 مادة رمزها عند الـ AI غير رمزها بخططنا (نفس الاسم)، فبنربطهم بالاسم بعد توحيد الهمزات والتاء المربوطة
+const normName = (s) => s.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim()
+const codeByName = new Map([...courseMap.values()].map((c) => [normName(c.name), c.code]))
+const aiByCode = new Map() // رمزنا -> مادة الـ AI
+for (const a of AI_COURSES) {
+  const code = courseMap.has(a.code) ? a.code : codeByName.get(normName(a.name))
+  if (!code) throw new Error(`مادة الـ AI ${a.code} ${a.name} مش موجودة بخططنا`)
+  aiByCode.set(code, a)
+}
+const ourCode = (aiCode) => {
+  if (courseMap.has(aiCode)) return aiCode
+  const a = AI_COURSES.find((c) => c.code === aiCode)
+  return a ? codeByName.get(normName(a.name)) : undefined
+}
+
+const KIND = { lab: 'LAB', field_training: 'FIELD_TRAINING', graduation_project: 'GRADUATION_PROJECT' }
+const ROOM_TYPE = { classroom: 'CLASSROOM', lab: 'LAB', both: 'BOTH', online: 'ONLINE', no_room: 'NO_ROOM' }
+const OUTSIDE = { languages: 'LANGUAGES', science: 'SCIENCE', engineering: 'ENGINEERING' }
+export const courses = [...courseMap.values()].map((c) => {
+  const a = aiByCode.get(c.code) ?? {}
+  return {
+    ...c,
+    kind: KIND[a.kind] ?? 'LECTURE',
+    scheduledByCollege: a.scheduled_by_college === true,
+    roomType: ROOM_TYPE[a.room] ?? null,
+    outsideDepartment: OUTSIDE[a.outside_department] ?? null,
+  }
+})
+const isCollegeCourse = (code) => aiByCode.get(code)?.scheduled_by_college === true
 
 // ---------- الفصول ----------
 export const SUMMER_MAX_HOURS = 10 // الفصل الصيفي اختياري وبحد أقصى 10 ساعات
@@ -94,6 +131,7 @@ export const rooms = ROOM_DATA.map(([, name, type, capacity]) => ({
   name,
   capacity,
   type: type.endsWith('lab') ? 'LAB' : 'LECTURE_HALL',
+  isExternal: type.startsWith('external'),
 }))
 const ROOM_META = new Map(ROOM_DATA.map(([code, name, type, , faculty]) => [name, { code, external: type.startsWith('external'), faculty }]))
 
@@ -125,17 +163,38 @@ const randName = () => `${pick(rnd() < 0.5 ? FIRST_M : FIRST_F)} ${pick(FIRST_M)
 export const DEFAULT_PASSWORD = 'Masar@123'
 export const admin = { universityId: 'admin', name: 'مدير النظام' }
 
-const RANKS = ['PROFESSOR', 'ASSOCIATE_PROFESSOR', 'ASSISTANT_PROFESSOR', 'LECTURER']
+// الدكاترة الحقيقيين (23) من teachers.json تبع الـ AI
+// قبل كنا نولّد 25 دكتور بأسماء عشوائية (كل واحد بياخد رقمين من المولّد). بنستهلك نفس الـ 50 رقم
+// عشان باقي البيانات (الطلاب وعلاماتهم) تضل نفسها بالزبط
+for (let k = 0; k < 50; k++) rnd()
+
+const RANK = { 'مدرس': 'LECTURER', 'دكتور': 'ASSISTANT_PROFESSOR', 'أستاذ دكتور': 'PROFESSOR' }
+// تخصص الدكتور = القسم اللي أغلب مواده منه (من رمز المادة)، وعند التعادل القسم غير علم الحاسوب
+// (مواد 0612 مشتركة بكل التخصصات، فهي أضعف دليل)
+const DEPT = { '0612': 'CS', '0613': 'CIS', '0614': 'SE', '0615': 'DS', '0616': 'CYB' }
+const majorOfTeacher = (codes) => {
+  const count = {}
+  for (const c of codes) if (DEPT[c.slice(0, 4)]) count[DEPT[c.slice(0, 4)]] = (count[DEPT[c.slice(0, 4)]] || 0) + 1
+  return Object.entries(count).sort((a, b) => b[1] - a[1] || (a[0] === 'CS') - (b[0] === 'CS'))[0]?.[0] ?? 'CS'
+}
+// توحيد الألقاب: "د . علي" -> "د. علي"، "أ.د مالك" -> "أ.د. مالك"
+const cleanName = (n) => n.replace(/^أ\.?\s*د\s*\.?\s*/, 'أ.د. ').replace(/^د\s*\.\s*/, 'د. ').replace(/\s+/g, ' ').trim()
+
 export const instructors = []
 majors.forEach((m, mi) => {
-  for (let k = 0; k < 5; k++)
+  AI_TEACHERS.filter((t) => majorOfTeacher(t.courses) === m.code).forEach((t, k) => {
     instructors.push({
-      universityId: `9${mi + 1}${String(k + 1).padStart(2, '0')}`,
-      name: `د. ${pick(FIRST_M)} ${pick(LAST)}`,
+      universityId: `9${mi + 1}${String(k + 1).padStart(2, '0')}`, // نفس شكل الأرقام القديمة (9101، 9102...)
+      name: cleanName(t.name),
       majorCode: m.code,
-      academicRank: RANKS[(mi + k) % 4],
+      academicRank: RANK[t.rank],
+      isAvailable: t.active !== false,
+      acceptsExtraLoad: t.wants_extra_hours === true,
+      canTeach: [...new Set(t.courses.map(ourCode).filter(Boolean))], // «المواد اللي بقدر أدرّسها» برموزنا
     })
+  })
 })
+const canTeach = (inst, code) => inst.canTeach.includes(code)
 
 // ---------- محاكاة الطلاب والسجل الأكاديمي ----------
 const CAP = { UNIVERSITY_ELECTIVE: 9, MAJOR_ELECTIVE: 9 }
@@ -319,7 +378,9 @@ for (const [code, uids] of byCourse) {
     let done = false
     for (const { days, start, end } of slotsForCourse(c)) {
       if (done) break
-      for (const inst of [...pool, ...instructors.filter((i) => !pool.includes(i))].sort((a, b) => (instrLoad.get(a.universityId) || 0) - (instrLoad.get(b.universityId) || 0))) {
+      // مادة كلية: بس الدكاترة اللي بيقدروا يدرّسوها. غيرها (متطلبات جامعة) متل قبل: أي دكتور
+      const allowed = isCollegeCourse(code) ? (i) => canTeach(i, code) : () => true
+      for (const inst of [...pool, ...instructors.filter((i) => !pool.includes(i))].filter(allowed).sort((a, b) => (instrLoad.get(a.universityId) || 0) - (instrLoad.get(b.universityId) || 0))) {
         const r = roomsOfType.find((rm) => !clash(occupied.room.get(rm.name), days, start, end))
         if (!r || clash(occupied.instr.get(inst.universityId), days, start, end)) continue
         reserve(occupied.room, r.name, days, start, end)
@@ -445,6 +506,28 @@ export const futureSemesters = (() => {
   return out.map((s) => ({ ...s, isCurrent: false }))
 })()
 
+// المواد المطروحة الفصل الجاي (مواد الكلية بس): من courses.json تبع الـ AI (offered مش موجودة = مطروحة)
+export const nextOfferings = courses
+  .filter((c) => c.scheduledByCollege)
+  .map((c) => ({ courseCode: c.code, offered: aiByCode.get(c.code).offered !== false }))
+const notOfferedNext = new Set(nextOfferings.filter((o) => !o.offered).map((o) => o.courseCode))
+
+// قواعد التوليد والموارد: نفس القيم اللي زميلنا شغّال فيها
+export const collegeRules = {
+  minimumSectionFillPercent: AI_RULES.minimum_section_fill_percent,
+  minimumCourseFillPercent: AI_RULES.minimum_course_fill_percent,
+  extraOnlyAfterBaseFull: AI_RULES.extra_only_after_every_base_load_is_full,
+  extraSharedEvenly: AI_RULES.extra_hours_shared_evenly,
+  studentsMayMissCourses: AI_RULES.students_may_miss_courses,
+  sectionsMayHaveNoTeacher: AI_RULES.sections_may_have_no_teacher,
+}
+export const collegeLimits = {
+  kind: 'COLLEGE',
+  cores: AI_LIMITS.college.cores,
+  ramMb: AI_LIMITS.college.ram_mb,
+  timeLimitSeconds: AI_LIMITS.college.time_limit_minutes * 60,
+}
+
 // طلب الفصل التالي: كل طالب بيختار مواد بافتراض إنه بينجح بمواد الفصل الحالي
 // (المتطلب مستوفى إذا الطالب "أخذ" المادة، ناجح أو راسب؛ والمادة الراسبة بتضل مطلوبة = إعادة)
 const nextDemand = new Map() // courseCode -> [studentUid]
@@ -470,6 +553,7 @@ for (const st of students) {
 
   const eligible = plan.courses
     .filter((c) => !(c.code in PLACEMENT_EXAMS)) // امتحان المستوى مش مادة بتنسجّل
+    .filter((c) => !notOfferedNext.has(c.code)) // مادة كلية مش مطروحة الفصل الجاي
     .filter((c) => !passedOrCurrent.has(c.code))
     .filter((c) => !(c.minHours && done < c.minHours))
     .sort((a, b) => level(a.code) - level(b.code) || a.code.localeCompare(b.code))
@@ -513,7 +597,8 @@ for (const [code, uids] of [...nextDemand].sort((a, b) => a[0].localeCompare(b[0
     let done = false
     for (const { days, start, end } of slotsForCourse(c)) {
       if (done) break
-      const candidates = [...pool, ...instructors.filter((i) => !pool.includes(i))].sort(
+      const allowed = isCollegeCourse(code) ? (i) => canTeach(i, code) : () => true
+      const candidates = [...pool, ...instructors.filter((i) => !pool.includes(i))].filter(allowed).sort(
         (a, b) => (instrLoad2.get(a.universityId) || 0) - (instrLoad2.get(b.universityId) || 0),
       )
       for (const inst of candidates) {

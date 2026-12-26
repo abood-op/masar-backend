@@ -25,10 +25,10 @@ async function findNextSemester() {
     return next;
 }
 
-// المواد اللي بيقدر يختارها: كل مواد الكلية (رمزها 06) اللي إلها ساعات، بغض النظر عن القسم
+// المواد اللي بيقدر يختارها: مواد جريدة الكلية (نفس المواد اللي الـ AI بيجدولها)، بغض النظر عن القسم
 async function getSelectableCourses() {
     return prisma.course.findMany({
-        where: { code: { startsWith: '06' }, creditHours: { gt: 0 } },
+        where: { scheduledByCollege: true },
         select: { id: true, code: true, name: true, creditHours: true },
         orderBy: { code: 'asc' },
     });

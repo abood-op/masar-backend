@@ -8,14 +8,50 @@ import { recalculateStudentStats } from './studentStats.js';
 const TERM_LABELS = { FIRST: 'الفصل الأول', SECOND: 'الفصل الثاني', SUMMER: 'الفصل الصيفي' };
 const label = (s) => `${TERM_LABELS[s.term]} ${s.academicYear}`;
 
-// الفصل الحالي والفصل اللي بعده بالسلسلة (أول ← ثاني ← صيفي ← أول)
+// الفصل الحالي، واللي بعده، واللي بعد بعده بالسلسلة (أول ← ثاني ← صيفي ← أول)
 async function findCurrentAndNext(db) {
     const semesters = await db.semester.findMany({
         orderBy: [{ academicYear: 'asc' }, { term: 'asc' }],
         select: { id: true, academicYear: true, term: true, isCurrent: true },
     });
     const index = semesters.findIndex((s) => s.isCurrent);
-    return { current: semesters[index], next: semesters[index + 1] ?? null };
+    return { current: semesters[index], next: semesters[index + 1] ?? null, afterNext: semesters[index + 2] ?? null };
+}
+
+// بعد الإنهاء: الفصل اللي بعد الجديد صار هو «الفصل الجاي» (اللي الدكاترة بيعبّوله والـ AI بيعمل جريدته)
+// فبننسخله إعدادات كل دكتور (متاح + بيقبل إضافي) و«المواد اللي بقدر أدرّسها» من الفصل اللي صار حالي،
+// والدكتور بيعدّل عليها من صفحة ملفه. اللي عنده إشي محفوظ للفصل هداك ما بنلمسه
+async function copyInstructorPreferences(db, fromSemesterId, toSemesterId) {
+    const [settings, preferences, existing] = await Promise.all([
+        db.instructorSemesterSetting.findMany({
+            where: { semesterId: fromSemesterId },
+            select: { instructorId: true, isAvailable: true, acceptsExtraLoad: true },
+        }),
+        db.instructorCoursePreference.findMany({
+            where: { semesterId: fromSemesterId },
+            select: { instructorId: true, courseId: true },
+        }),
+        db.instructor.findMany({
+            where: {
+                OR: [
+                    { semesterSettings: { some: { semesterId: toSemesterId } } },
+                    { coursePreferences: { some: { semesterId: toSemesterId } } },
+                ],
+            },
+            select: { userId: true },
+        }),
+    ]);
+
+    const skip = new Set(existing.map((i) => i.userId));
+    const newSettings = settings.filter((s) => !skip.has(s.instructorId));
+    const newPreferences = preferences.filter((p) => !skip.has(p.instructorId));
+
+    await db.instructorSemesterSetting.createMany({
+        data: newSettings.map((s) => ({ ...s, semesterId: toSemesterId })),
+    });
+    await db.instructorCoursePreference.createMany({
+        data: newPreferences.map((p) => ({ ...p, semesterId: toSemesterId })),
+    });
 }
 
 // ملخص الشرط: أول مشكلة، ومعها عدد الباقي إذا في أكثر من وحدة
@@ -34,7 +70,7 @@ const check = (key, title, errors, okDetail) => ({
 // csvText = null يعني ملف العلامات لسا ما وصل (بتصير الشروط اللي بتعتمد عليه مش متحققة)
 async function runClose(db, csvText, dryRun) {
     // 1) شرط الفصل التالي: جريدته منشورة
-    const { current, next } = await findCurrentAndNext(db);
+    const { current, next, afterNext } = await findCurrentAndNext(db);
     const gazetteErrors = [];
     let published = 0;
     if (!next) {
@@ -126,6 +162,8 @@ async function runClose(db, csvText, dryRun) {
 
     await db.semester.update({ where: { id: current.id }, data: { isCurrent: false, closedAt: new Date() } });
     await db.semester.update({ where: { id: next.id }, data: { isCurrent: true } });
+
+    if (afterNext) await copyInstructorPreferences(db, next.id, afterNext.id);
 
     return report;
 }

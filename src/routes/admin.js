@@ -25,6 +25,16 @@ import {
     publishExams,
     unpublishExams
 } from '../controllers/examSchedule.js';
+import {
+    getCourseOfferings,
+    updateCourseOffering,
+    getCollegeRules,
+    updateCollegeRules,
+    getCollegeLimits,
+    updateCollegeLimits,
+    getLatestGeneration,
+} from '../controllers/aiGazette.js';
+
 
 const router = Router();
 
@@ -63,4 +73,14 @@ router.patch('/honor-board/unpublish', unpublishHonorBoard);
 router.get('/exams', getExams);
 router.patch('/exams/publish', publishExams);
 router.patch('/exams/unpublish', unpublishExams);
+
+// توليد الجريدة بالـ AI: تفضيلات الأدمن قبل التوليد + حالة آخر تشغيل
+router.get('/course-offerings', getCourseOfferings);
+router.patch('/course-offerings/:courseId', updateCourseOffering);
+router.get('/college-rules', getCollegeRules);
+router.patch('/college-rules', updateCollegeRules);
+router.get('/ai-limits/college', getCollegeLimits);
+router.patch('/ai-limits/college', updateCollegeLimits);
+router.get('/gazette/generate/latest', getLatestGeneration);
+
 export default router

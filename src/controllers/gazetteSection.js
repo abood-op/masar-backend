@@ -28,7 +28,7 @@ const parseId = (value, name) => {
 };
 
 // دكتور متاح بالفصل: حسابه فعّال، وما عنده إعداد isAvailable = false (اللي ما إله إعداد بنعتبره متاح)
-const availableInstructorWhere = (semesterId) => ({
+export const availableInstructorWhere = (semesterId) => ({
     user: { isActive: true },
     NOT: { semesterSettings: { some: { semesterId, isAvailable: false } } },
 });
